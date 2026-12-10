@@ -1,149 +1,639 @@
 <!doctype html>
 <html lang="it">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rendicontazione negozi</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-<style>
-:root{
-  --ink:#14202b; --muted:#5d6b78; --line:#dde4ea; --bg:#f3f6f8; --card:#fff;
-  --main:#0b6e6a; --main-d:#075552; --ok:#0b7a4b; --ok-bg:#e5f5ed; --ko:#a92222; --ko-bg:#fdeeee; --warn:#7a4b00; --warn-bg:#fff4dc;
-  --plenitude:#1f7a3d; --sorgenia:#1c4fa0; --alperia:#b3261e;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{background:var(--main);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-header h1{font-size:19px;margin:0}
-header nav{display:flex;gap:6px}
-header nav button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
-header nav button[aria-selected=true]{background:#fff;color:var(--main-d)}
-#server{margin-left:auto;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.2)}
-#server::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5b5b5;margin-right:7px}
-#server.on::before{background:#8ff0c0}
-main{max-width:1320px;margin:0 auto;padding:18px 20px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-h2{font-size:16px;margin:0 0 10px}
-.muted{color:var(--muted);font-size:13px}
-.btn{font:inherit;font-weight:600;border:1px solid #c3ced8;background:#fff;color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}
-.btn:hover:not(:disabled){background:#eef3f6}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.pri{background:var(--main);border-color:var(--main);color:#fff}
-.btn.pri:hover:not(:disabled){background:var(--main-d)}
-.btn.sm{padding:5px 10px;font-size:13px}
-button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid #7cc8c4;outline-offset:1px}
-input[type=text],input[type=search],input[type=email],select{font:inherit;border:1px solid #c3ced8;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);min-width:0}
-input[type=checkbox]{width:17px;height:17px;accent-color:var(--main)}
-.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-.file{border:1px solid var(--line);border-left:5px solid var(--b);border-radius:10px;padding:11px 13px;min-height:84px;min-width:0;overflow-wrap:anywhere}
-.file strong{color:var(--b);font-size:15px}
-.file .num{font-size:17px;font-weight:700}
-.file .err{color:var(--ko);font-weight:600}
-.drop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px dashed #b9c6d0;border-radius:10px;padding:14px}
-.drop.over{border-color:var(--main);background:#eaf6f5}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.bar .sp{flex:1}
-.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:68vh}
-table{border-collapse:collapse;width:100%}
-th,td{padding:8px 11px;text-align:left;border-bottom:1px solid #e9eef2;vertical-align:middle}
-thead th{position:sticky;top:0;background:#e8eef1;font-size:12.5px;z-index:1;white-space:nowrap}
-tfoot td{position:sticky;bottom:0;background:#f3f6f8;font-weight:700;border-top:2px solid var(--line)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td small{display:block;color:var(--muted);font-size:12px}
-tr:hover tbody td{background:#f9fbfc}
-.act{display:flex;gap:6px;justify-content:flex-end}
-.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
-.tag.ok{background:var(--ok-bg);color:var(--ok)} .tag.ko{background:var(--ko-bg);color:var(--ko)} .tag.wa{background:var(--warn-bg);color:var(--warn)}
-.empty{padding:34px;text-align:center;color:var(--muted)}
-dialog{border:0;border-radius:14px;padding:0;width:min(900px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(10,25,40,.35)}
-dialog[open]{display:flex;flex-direction:column}
-dialog::backdrop{background:rgba(15,30,45,.5)}
-dialog .h{padding:15px 18px;border-bottom:1px solid var(--line)} dialog .b{padding:15px 18px;overflow:auto;flex:1} dialog .f{padding:13px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end}
-.note{border-radius:9px;padding:9px 12px;margin-bottom:10px;font-size:13.5px}
-.note summary{cursor:pointer;font-weight:600}
-.note.wa{background:var(--warn-bg);color:var(--warn)} .note.ko{background:var(--ko-bg);color:var(--ko)}
-progress{width:100%;height:12px;accent-color:var(--main)}
-#log{font:12.5px/1.6 ui-monospace,Menlo,monospace;margin-top:10px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
-#log .ok{color:var(--ok)} #log .ko{color:var(--ko)}
-[hidden]{display:none!important}
-@media(max-width:820px){.files{grid-template-columns:1fr} main{padding:14px 12px 50px} #server{margin-left:0}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rendicontazione Contratti</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23078f8a'/%3E%3Cpath d='M9 23V9h8a5 5 0 0 1 0 10h-4' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <style>
+    :root{
+      --tiffany:#0ABAB5;
+      --tiffany-dark:#078f8a;
+      --tiffany-darker:#056e6a;
+      --bg:#f4f7fa;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --border-strong:#cbd5e1;
+      --shadow: 0 6px 18px rgba(15,23,42,.06);
+      --shadow-lg: 0 16px 40px rgba(15,23,42,.10);
+      --ok:#0ea371;
+      --ok-bg:#e6f7f0;
+      --ko:#b91c1c;
+      --ko-bg:#fdecec;
+      --nf:#7c4a03;
+      --nf-bg:#fff4dc;
+      --il:#1d4ed8;
+      --il-bg:#e6eeff;
+      --alt:#9a3412;
+      --alt-bg:#ffeee4;
+    }
+    html, body{ background:var(--bg); color:var(--text); font-size:14px; }
+
+    /* ===== TOP BAR ===== */
+    .topbar{
+      background: linear-gradient(120deg, var(--tiffany) 0%, var(--tiffany-dark) 100%);
+      color:#fff;
+      padding:16px 20px;
+      box-shadow: 0 4px 14px rgba(7,143,138,.25);
+      position: sticky; top:0; z-index:50;
+    }
+    .topbar h1{
+      font-size:19px; margin:0;
+      font-weight:800; letter-spacing:.2px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .topbar h1::before{
+      content:"";
+      width:10px; height:10px; border-radius:50%;
+      background:#fff; box-shadow:0 0 0 4px rgba(255,255,255,.25);
+    }
+    .topbar .sub{ opacity:.92; font-size:12.5px; margin-top:3px; }
+    .top-actions{
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .tabbtn{
+      border:1px solid rgba(255,255,255,.4);
+      background: rgba(255,255,255,.12);
+      color:#fff;
+      font-weight:700;
+      padding:8px 16px;
+      border-radius:999px;
+      cursor:pointer;
+      transition:.18s ease;
+      font-size:12.5px;
+    }
+    .tabbtn:hover{ background: rgba(255,255,255,.22); }
+    .tabbtn.active{
+      background:#fff;
+      color: var(--tiffany-darker);
+      border-color:#fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+    .file-pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 12px;
+      border-radius:999px;
+      background: rgba(255,255,255,.18);
+      border:1px solid rgba(255,255,255,.28);
+      font-size:12px; font-weight:600;
+      color:#fff;
+    }
+    .file-pill .dot{
+      width:7px; height:7px; border-radius:50%;
+      background:#a7f3d0;
+    }
+    .file-pill.empty .dot{ background:#fde68a; }
+
+    /* ===== CARDS ===== */
+    .card{
+      border:1px solid var(--border);
+      border-radius:14px;
+      box-shadow: var(--shadow);
+      background: var(--card);
+    }
+    .card-head{
+      padding:14px 18px 6px;
+      display:flex; flex-wrap:wrap; gap:10px;
+      align-items:center; justify-content:space-between;
+    }
+    .card-body-tight{ padding:6px 18px 16px; }
+    .card-title{
+      font-weight:800; font-size:14.5px;
+      letter-spacing:.2px; color:var(--text);
+      display:flex; align-items:center; gap:8px;
+    }
+    .card-title .accent{
+      width:4px; height:18px; border-radius:3px;
+      background: var(--tiffany);
+    }
+    .hint{ color:var(--muted); font-size:12.5px; margin-top:2px; }
+    .section-title{
+      font-weight:700; font-size:12.5px;
+      letter-spacing:.3px; text-transform:uppercase;
+      color:var(--muted); margin-bottom:6px;
+    }
+    .mini-note{ font-size:12px; color:var(--muted); }
+    .divider{ height:1px; background:var(--border); margin:14px 0; }
+
+    /* ===== BUTTONS ===== */
+    .btn{ font-weight:600; }
+    .btn-tiffany{
+      background:var(--tiffany); border-color:var(--tiffany); color:#fff;
+      font-weight:700;
+    }
+    .btn-tiffany:hover{ background:var(--tiffany-dark); border-color:var(--tiffany-dark); color:#fff; }
+    .btn-wa{
+      font-weight:700;
+      border:1px solid #cfe9e8;
+      background:#f2fffe;
+      color: var(--tiffany-darker);
+    }
+    .btn-wa:hover{
+      background:#e7fffd;
+      border-color:#aee1de;
+      color: var(--tiffany-darker);
+    }
+
+    /* ===== FORM ===== */
+    .form-control, .form-select{
+      border-color: var(--border-strong);
+      font-size: 13.5px;
+    }
+    .form-control:focus, .form-select:focus{
+      border-color: var(--tiffany);
+      box-shadow: 0 0 0 .2rem rgba(10,186,181,.18);
+    }
+    .form-check-label{ font-weight:600; font-size:13px; }
+
+    /* ===== TABLE ===== */
+    .table-wrap{
+      max-height:64vh;
+      overflow:auto;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:#fff;
+    }
+    .table-wrap.pivot{ max-height:62vh; }
+    .table-wrap.emaildir{ max-height:62vh; }
+    .table{ margin-bottom:0; }
+    thead th{
+      position:sticky; top:0; z-index:2;
+      background: var(--tiffany) !important;
+      color:#fff !important;
+      border-color: rgba(255,255,255,.18) !important;
+      white-space: nowrap;
+      font-size:11.5px;
+      font-weight:700;
+      letter-spacing:.4px;
+      text-transform: uppercase;
+      padding:10px 12px !important;
+    }
+    tbody td{
+      white-space: nowrap;
+      font-size:12.5px;
+      vertical-align: middle;
+      padding:8px 12px !important;
+    }
+    .table-hover>tbody>tr:hover{ background: #f7fdfc; }
+    .table-striped>tbody>tr:nth-of-type(odd)>* { background-color: #fbfdfd; }
+    .num{ text-align:right; font-variant-numeric: tabular-nums; }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    /* ===== CHIPS / PILLS ===== */
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px 6px 12px;
+      border-radius:999px;
+      border:1px solid var(--border-strong);
+      background:#fff;
+      font-weight:600;
+      font-size:12px;
+    }
+    .chip button{
+      border:none; background:transparent;
+      font-weight:900; line-height:1;
+      cursor:pointer; color: var(--muted);
+      padding:0 2px;
+    }
+    .chip button:hover{ color: var(--ko); }
+
+    .status-box{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      background:#fff;
+      display:flex; flex-wrap:wrap;
+      gap:10px 14px; align-items:center;
+    }
+    .status-box .form-check{
+      margin:0; padding-left:24px;
+    }
+    .status-tag{
+      display:inline-block;
+      padding:2px 7px;
+      border-radius:6px;
+      font-size:11px; font-weight:700;
+      letter-spacing:.3px;
+      margin-left:4px;
+    }
+    .status-tag.ok{ background:var(--ok-bg); color:var(--ok); }
+    .status-tag.ko{ background:var(--ko-bg); color:var(--ko); }
+    .status-tag.nf{ background:var(--nf-bg); color:var(--nf); }
+    .status-tag.il{ background:var(--il-bg); color:var(--il); }
+    .status-tag.alt{ background:var(--alt-bg); color:var(--alt); }
+
+    .stat-card{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 14px;
+      background:#fff;
+      min-width: 140px;
+    }
+    .stat-card .label{
+      font-size:11px; font-weight:700;
+      letter-spacing:.4px; text-transform:uppercase;
+      color:var(--muted);
+    }
+    .stat-card .value{
+      font-size:18px; font-weight:800;
+      font-variant-numeric: tabular-nums;
+      color:var(--text); margin-top:2px;
+    }
+    .stat-card.ok .value{ color: var(--ok); }
+    .stat-card.total .value{ color: var(--tiffany-darker); }
+
+    .pill-ok{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:3px 9px;
+      border-radius:999px;
+      border:1px solid #bfecea;
+      background:var(--ok-bg);
+      color:var(--ok);
+      font-weight:700;
+      font-size:11.5px;
+    }
+    .pill-missing{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:3px 9px;
+      border-radius:999px;
+      border:1px solid #f3d7d7;
+      background:var(--ko-bg);
+      color:var(--ko);
+      font-weight:700;
+      font-size:11.5px;
+    }
+
+    .row-status-OK td:first-child{ box-shadow: inset 3px 0 0 var(--ok); }
+    .row-status-KO td:first-child{ box-shadow: inset 3px 0 0 var(--ko); }
+
+    .view{ display:none; }
+    .view.active{ display:block; }
+
+    /* ===== MODALE BULK SEND ===== */
+    .modal-backdrop-custom{
+      position:fixed; inset:0;
+      background: rgba(15,23,42,.55);
+      backdrop-filter: blur(2px);
+      z-index:100;
+      display:none;
+      align-items:center; justify-content:center;
+      padding: 24px;
+    }
+    .modal-backdrop-custom.active{ display:flex; }
+    .modal-card{
+      background:#fff;
+      border-radius:16px;
+      width: 100%;
+      max-width: 980px;
+      max-height: 90vh;
+      display:flex; flex-direction:column;
+      box-shadow: var(--shadow-lg);
+      overflow:hidden;
+    }
+    .modal-head{
+      padding:16px 20px;
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      background: linear-gradient(120deg, var(--tiffany), var(--tiffany-dark));
+      color:#fff;
+    }
+    .modal-head .title{ font-weight:800; font-size:16px; }
+    .modal-head .close{
+      background:transparent; border:none; color:#fff;
+      font-size:22px; font-weight:900; cursor:pointer;
+      line-height:1; padding:0 4px;
+    }
+    .modal-body{ padding:14px 18px; overflow:auto; }
+    .modal-foot{
+      padding:12px 18px;
+      border-top:1px solid var(--border);
+      display:flex; flex-wrap:wrap; gap:10px;
+      align-items:center; justify-content:space-between;
+      background:#fafbfc;
+    }
+
+    .preview-table{ font-size:12.5px; }
+    .preview-table th{
+      background:#f1f5f9 !important;
+      color:#334155 !important;
+      text-transform: uppercase;
+      font-size:11px;
+      letter-spacing:.4px;
+    }
+    .row-warn{ background:#fff4dc !important; }
+    .row-warn td{ background:#fff4dc !important; }
+
+    .log-box{
+      max-height: 340px;
+      overflow:auto;
+      background:#0b1220;
+      color:#cbd5e1;
+      border-radius:10px;
+      padding:10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size:12px;
+      line-height:1.6;
+    }
+    .log-line.ok{ color:#86efac; }
+    .log-line.err{ color:#fca5a5; }
+    .log-line.warn{ color:#fcd34d; }
+    .log-line.info{ color:#93c5fd; }
+
+    .progress-bar-wrap{
+      height:8px; background:#e2e8f0; border-radius:6px; overflow:hidden;
+    }
+    .progress-bar-fill{
+      height:100%; width:0;
+      background: linear-gradient(90deg, var(--tiffany), var(--tiffany-dark));
+      transition: width .25s ease;
+    }
+
+    #serverStatus.online{ color: var(--ok) !important; border-color:#bfecea !important; background:var(--ok-bg) !important; }
+    #serverStatus.online .dot{ background:var(--ok); }
+    #serverStatus.offline{ color: var(--ko) !important; border-color:#f3d7d7 !important; background:var(--ko-bg) !important; }
+    #serverStatus.offline .dot{ background:var(--ko); }
+
+    /* ===== BRAND ===== */
+    :root{ --plenitude:#1f7a3d; --sorgenia:#1c4fa0; --alperia:#b3261e; }
+    .row-status-DA-FIRMARE td:first-child{ box-shadow: inset 3px 0 0 var(--nf); }
+    .row-status-IN-LAVORAZIONE td:first-child{ box-shadow: inset 3px 0 0 var(--il); }
+    .row-status-ALTRI-STATI td:first-child{ box-shadow: inset 3px 0 0 var(--alt); }
+    .stat-card.mini{ padding:6px 10px; min-width:auto; }
+    .stat-card.mini .value{ font-size:14px; }
+    .stat-card.ko .value{ color:var(--ko); }
+    .stat-card .value.brand{ color:var(--b); }
+    .file-cards{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .fc{ border:1px solid var(--border); border-left:4px solid var(--b); border-radius:10px; padding:7px 12px; min-width:0; overflow-wrap:anywhere; }
+    .fc strong{ color:var(--b); } .fc .err{ color:var(--ko); font-weight:600; font-size:12px; }
+    td.vai{ white-space:normal; min-width:200px; }
+    .card.over{ outline:3px dashed var(--tiffany); }
+    .nota{ background:var(--nf-bg); color:var(--nf); border-radius:10px; padding:7px 11px; margin-bottom:8px; font-size:12.5px; }
+    #serverStatus{ border:1px solid var(--border-strong); }
+    [hidden]{ display:none !important; }
+    button:focus-visible, input:focus-visible, select:focus-visible{ outline:3px solid var(--tiffany-darker); outline-offset:1px; }
+
+    @media (max-width: 768px){
+      .file-cards{ grid-template-columns:1fr; }
+      .topbar{ padding:12px 14px; }
+      .topbar h1{ font-size:17px; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <h1>Rendicontazione negozi</h1>
-  <nav role="tablist">
-    <button role="tab" id="tabMain" aria-selected="true">Rendicontazione</button>
-    <button role="tab" id="tabRub" aria-selected="false">Rubrica email</button>
-  </nav>
-  <span id="server">Invio mail: spento</span>
-</header>
-
-<main>
-<section id="vMain">
-  <div class="card">
-    <h2>File del mese</h2>
-    <div class="drop" id="drop">
-      <label class="btn pri">Scegli i file Excel<input id="files" type="file" accept=".xlsx,.xls" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label>
-      <span class="muted">Anche tutti e tre insieme, oppure trascinali qui. Il brand viene riconosciuto dal contenuto.</span>
-      <span style="flex:1"></span>
-      <label class="muted">Mese <select id="mese"></select></label>
-      <label class="muted">Anno <input id="anno" type="text" inputmode="numeric" maxlength="4" style="width:70px"></label>
-      <button class="btn" id="reset">Svuota</button>
+  <div class="topbar">
+    <div class="container-fluid">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <h1>Rendicontazione Contratti</h1>
+          <div class="sub">Plenitude · Sorgenia · Alperia</div>
+        </div>
+        <div id="filePill" class="file-pill empty"><span class="dot"></span><span id="filePillTxt">File: nessuno</span></div>
+      </div>
+      <div class="top-actions">
+        <button id="tabMain" class="tabbtn active" type="button">Rendicontazione</button>
+        <button id="tabEmails" class="tabbtn" type="button">Rubrica Email Negozi</button>
+      </div>
     </div>
-    <div class="files" id="fileCards"></div>
   </div>
 
-  <div class="card">
-    <div class="bar">
-      <select id="fAm" aria-label="Area manager"><option value="">Tutti gli AM</option></select>
-      <input id="fTxt" type="search" placeholder="Cerca negozio" aria-label="Cerca negozio">
-      <span class="sp"></span>
-      <button class="btn" id="bXls" disabled>Scarica Excel</button>
-      <button class="btn pri" id="bMail" disabled>Invia mail</button>
-    </div>
-    <div class="tw">
-      <table>
-        <thead><tr>
-          <th style="width:40px"><input type="checkbox" id="all" aria-label="Seleziona tutti"></th>
-          <th>Negozio</th><th>AM</th><th class="n">Plenitude</th><th class="n">Sorgenia</th><th class="n">Alperia</th><th class="n">Totale</th><th></th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-        <tfoot id="foot"></tfoot>
-      </table>
-    </div>
-    <p class="muted" id="senza" style="margin:10px 0 0"></p>
-  </div>
-</section>
+  <div class="container-fluid py-3">
+    <div id="viewMain" class="view active">
+      <div class="row g-3">
 
-<section id="vRub" hidden>
-  <div class="card">
-    <div class="bar">
-      <input id="rTxt" type="search" placeholder="Cerca negozio" aria-label="Cerca in rubrica">
-      <label><input type="checkbox" id="rMiss"> Solo senza email</label>
-      <span class="sp"></span>
-      <button class="btn" id="rExp">Esporta</button>
-      <label class="btn">Importa<input id="rImp" type="file" accept=".json" style="position:absolute;width:1px;height:1px;opacity:0"></label>
-    </div>
-    <div class="tw"><table>
-      <thead><tr><th>Negozio</th><th>AM</th><th>Email</th><th>Unisci a</th></tr></thead>
-      <tbody id="rRows"></tbody>
-    </table></div>
-    <p class="muted" style="margin:10px 0 0">Le email si salvano da sole in questo browser. "Unisci a" serve quando lo stesso negozio ha nomi diversi nei file dei brand.</p>
-  </div>
-</section>
-</main>
+        <!-- IMPORT & FILTRI -->
+        <div class="col-12"><div class="card" id="drop">
+          <div class="card-head">
+            <div>
+              <div class="card-title"><span class="accent"></span>Import & Filtri</div>
+              <div class="hint">Seleziona i file del mese, anche tutti e tre insieme. Il brand viene riconosciuto da solo.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <input id="fileInput" type="file" class="form-control" accept=".xlsx,.xls" multiple style="max-width:300px;" aria-label="File Excel del mese">
+              <select id="mese" class="form-select" style="width:auto;" aria-label="Mese"></select>
+              <input id="anno" class="form-control" inputmode="numeric" maxlength="4" style="width:76px;" aria-label="Anno">
+              <button id="btnReset" class="btn btn-outline-danger">Reset</button>
+            </div>
+          </div>
+          <div class="card-body-tight">
+            <div id="fileCards" class="file-cards mb-3"></div>
+            <div class="row g-3">
+              <div class="col-12 col-lg-3">
+                <div class="section-title">AM</div>
+                <select id="amFilter" class="form-select" disabled aria-label="Area manager"><option value="">Tutti</option></select>
+                <div class="mini-note mt-1">Filtra negozi per Area Manager.</div>
+              </div>
+              <div class="col-12 col-lg-6">
+                <div class="section-title">Negozi</div>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button id="btnShowSelected" class="btn btn-tiffany" disabled>📋 Visualizza selezionati</button>
+                  <div class="flex-grow-1" style="min-width:180px;">
+                    <input id="dealerSearch" class="form-control" placeholder="Oppure scrivi un negozio e Aggiungi…" list="dealerList" disabled aria-label="Negozio da aggiungere">
+                    <datalist id="dealerList"></datalist>
+                  </div>
+                  <button id="btnAddDealer" class="btn btn-outline-primary" disabled>Aggiungi</button>
+                  <button id="btnClearDealers" class="btn btn-outline-secondary" disabled>Svuota</button>
+                </div>
+                <div id="dealerChips" class="d-flex flex-wrap gap-2 mt-2"></div>
+                <div class="mini-note mt-1">Se non selezioni nulla vedi tutti i negozi dell'AM.</div>
+              </div>
+              <div class="col-12 col-lg-3">
+                <div class="section-title">Stato (tabella + export)</div>
+                <div class="status-box" id="stati"></div>
+                <div class="mini-note mt-1">Dashboard e file per i negozi contano solo le pratiche <strong>OK</strong>.</div>
+              </div>
+            </div>
 
-<dialog id="dlg">
-  <div class="h"><h2 style="margin:0" id="dTitle">Invio mail</h2></div>
-  <div class="b" id="dBody"></div>
-  <div class="f">
-    <button class="btn" id="dClose">Annulla</button>
-    <button class="btn" id="dTest">Manda una prova a me</button>
-    <button class="btn pri" id="dGo">Invia</button>
+            <div class="divider"></div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <div class="stat-card"><div class="label">Righe filtrate</div><div class="value" id="statFiltered">0</div></div>
+              <div class="stat-card total"><div class="label">Totale compensi (filtro)</div><div class="value" id="statTotal">€ 0,00</div></div>
+              <div class="stat-card ok"><div class="label">Pratiche OK</div><div class="value" id="statOk">0</div></div>
+            </div>
+
+            <div class="row g-3 align-items-start">
+              <div class="col-12 col-lg-6">
+                <div class="section-title">Email destinatario (per negozio singolo)</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <input id="emailTo" type="email" class="form-control" placeholder="es: amministrazione@dealer.it" disabled style="min-width:200px; flex:1;" aria-label="Email del negozio">
+                  <button id="btnSaveEmail" class="btn btn-outline-primary" disabled>Salva</button>
+                  <button id="btnClearEmail" class="btn btn-outline-secondary" disabled>Rimuovi</button>
+                </div>
+                <div class="mini-note mt-1">Attivo solo quando hai selezionato <strong>1 solo negozio</strong>. Per la gestione completa apri "Rubrica Email Negozi".</div>
+              </div>
+              <div class="col-12 col-lg-6">
+                <div class="section-title text-lg-end">Azioni</div>
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                  <button id="btnExportXlsx" class="btn btn-outline-primary" disabled>Scarica Excel (filtrato)</button>
+                  <button id="btnEmailDealer" class="btn btn-tiffany" disabled>Crea Excel + Apri Mail (singolo)</button>
+                  <button id="btnBulkDownload" class="btn btn-outline-dark" disabled>Scarica tutti i negozi dell'AM</button>
+                </div>
+                <div class="d-flex flex-wrap gap-2 justify-content-lg-end mt-2">
+                  <span id="serverStatus" class="file-pill offline"><span class="dot"></span><span id="serverStatusTxt">Server: spento</span></span>
+                  <button id="btnBulkSendMail" class="btn btn-success" disabled>📧 Invia mail a tutti i negozi</button>
+                </div>
+                <div class="mini-note mt-2 text-lg-end">Per inviare apri prima <strong>AVVIA SERVER</strong> dalla cartella del progetto.</div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+
+        <!-- DASHBOARD -->
+        <div class="col-12"><div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title"><span class="accent"></span>Dashboard per negozio</div>
+              <div class="hint">Pratiche e fatturato <strong>OK</strong> per brand, rispettando AM e selezione negozi.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center" id="pivotStats"></div>
+          </div>
+          <div class="card-body-tight">
+            <div class="table-wrap pivot">
+              <table class="table table-sm table-hover table-striped align-middle">
+                <thead><tr><th>Dealer</th><th class="num">Pratiche OK</th><th class="num">Fatturato OK</th><th class="num">Plenitude</th><th class="num">Sorgenia</th><th class="num">Alperia</th><th>Azioni</th></tr></thead>
+                <tbody id="pivotBody"></tbody>
+              </table>
+            </div>
+            <div class="mini-note mt-2" id="senza"></div>
+          </div>
+        </div></div>
+
+        <!-- DETTAGLIO -->
+        <div class="col-12"><div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title"><span class="accent"></span>Tabella dettaglio</div>
+              <div class="hint">Tutte le righe filtrate. Il compenso vale solo per le pratiche OK.</div>
+            </div>
+          </div>
+          <div class="card-body-tight">
+            <div class="table-wrap">
+              <table class="table table-sm table-hover table-striped align-middle">
+                <thead><tr id="theadRow"></tr></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- RUBRICA -->
+    <div id="viewEmails" class="view"><div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title"><span class="accent"></span>Rubrica Email Negozi</div>
+          <div class="hint">Le email restano salvate in questo browser.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <div class="stat-card mini"><div class="label">Negozi del mese</div><div class="value" id="edTot">0</div></div>
+          <div class="stat-card mini ok"><div class="label">Con email</div><div class="value" id="edWith">0</div></div>
+          <div class="stat-card mini ko"><div class="label">Mancanti</div><div class="value" id="edMissing">0</div></div>
+          <div class="stat-card mini"><div class="label">Email salvate</div><div class="value" id="edSaved">0</div></div>
+        </div>
+      </div>
+      <div class="card-body-tight">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-lg-3"><div class="section-title">AM (perimetro)</div><select id="edAmFilter" class="form-select" aria-label="Area manager della rubrica"><option value="">Tutti</option></select></div>
+          <div class="col-12 col-lg-6"><div class="section-title">Ricerca negozio</div><input id="edSearch" class="form-control" placeholder="Cerca per nome negozio…" aria-label="Cerca negozio"></div>
+          <div class="col-12 col-lg-3"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="edOnlyMissing"><label class="form-check-label" for="edOnlyMissing">Solo mancanti</label></div></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+          <span class="section-title m-0">Backup rubrica:</span>
+          <button id="edExport" class="btn btn-sm btn-outline-primary">⬇ Esporta</button>
+          <button id="edImport" class="btn btn-sm btn-outline-success">⬆ Importa</button>
+          <input id="edImportFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="divider"></div>
+        <div class="table-wrap emaildir">
+          <table class="table table-sm table-hover table-striped align-middle">
+            <thead><tr><th>Dealer</th><th>AM</th><th>Email</th><th>Stato</th><th>Azioni</th><th>Unisci a</th></tr></thead>
+            <tbody id="edBody"></tbody>
+          </table>
+        </div>
+        <div class="mini-note mt-2">"Unisci a" serve quando lo stesso negozio ha nomi diversi nei file dei brand: riceverà un solo file.</div>
+      </div>
+    </div></div>
   </div>
-</dialog>
+
+  <!-- SELEZIONE NEGOZI -->
+  <div id="dealerModal" class="modal-backdrop-custom" role="dialog" aria-modal="true" aria-label="Selezione negozi">
+    <div class="modal-card" style="max-width:720px;">
+      <div class="modal-head"><div class="title">Selezione negozi</div><button class="close" id="dealerModalClose" type="button" aria-label="Chiudi">&times;</button></div>
+      <div class="modal-body">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <input id="dmSearch" class="form-control" placeholder="Cerca…" style="max-width:260px;" aria-label="Cerca negozio">
+          <button id="dmAll" class="btn btn-sm btn-outline-secondary" type="button">Seleziona tutti</button>
+          <button id="dmNone" class="btn btn-sm btn-outline-secondary" type="button">Deseleziona tutti</button>
+          <button id="dmInvert" class="btn btn-sm btn-outline-secondary" type="button">Inverti</button>
+          <span class="mini-note ms-auto"><strong>Selezionati: <span id="dmCount">0</span> / <span id="dmTot">0</span></strong></span>
+        </div>
+        <div class="table-wrap" style="max-height:55vh;">
+          <table class="table table-sm table-striped align-middle preview-table">
+            <thead><tr><th style="width:36px;"></th><th>Dealer</th><th>AM</th><th>Email</th></tr></thead>
+            <tbody id="dmBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="mini-note">AM corrente: <strong id="dmAmLabel">Tutti</strong></div>
+        <div class="d-flex gap-2">
+          <button id="dmCancel" class="btn btn-outline-secondary" type="button">Annulla</button>
+          <button id="dmConfirm" class="btn btn-tiffany" type="button">Conferma selezione</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVIO MASSIVO -->
+  <div id="bulkModal" class="modal-backdrop-custom" role="dialog" aria-modal="true" aria-label="Invio mail">
+    <div class="modal-card">
+      <div class="modal-head"><div class="title" id="bulkTitle">Anteprima invio massivo</div><button class="close" id="bulkX" type="button" aria-label="Chiudi">&times;</button></div>
+      <div class="modal-body">
+        <div id="stepPreview">
+          <div class="d-flex flex-wrap gap-2 mb-2" id="bpStats"></div>
+          <div id="bpNote"></div>
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <div class="mini-note flex-grow-1">Spunta i negozi a cui vuoi inviare. Chi non ha email o compensi è escluso.</div>
+            <button id="bpAll" class="btn btn-sm btn-outline-secondary" type="button">Seleziona tutti</button>
+            <button id="bpNone" class="btn btn-sm btn-outline-secondary" type="button">Deseleziona tutti</button>
+          </div>
+          <div class="table-wrap" style="max-height:46vh;">
+            <table class="table table-sm table-striped align-middle preview-table">
+              <thead><tr><th style="width:36px;"></th><th>Dealer</th><th>Email</th><th class="num">OK</th><th class="num">Fatt. OK</th><th>Stato</th></tr></thead>
+              <tbody id="bpBody"></tbody>
+            </table>
+          </div>
+          <div class="mini-note mt-2"><strong>Selezionati: <span id="bpSel">0</span> / <span id="bpOf">0</span></strong></div>
+        </div>
+        <div id="stepSending" hidden>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div><strong id="sendLabel">Invio in corso…</strong> <span class="mini-note ms-2" id="sendTxt"></span></div>
+            <div class="d-flex gap-2"><span class="pill-ok">✅ <span id="sendOk">0</span></span><span class="pill-missing">❌ <span id="sendErr">0</span></span></div>
+          </div>
+          <div class="progress-bar-wrap mb-3"><div class="progress-bar-fill" id="sendBar"></div></div>
+          <div class="log-box" id="sendLog"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div class="mini-note" id="bulkHint"></div>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="bulkCancel" class="btn btn-outline-secondary" type="button">Annulla</button>
+          <button id="bulkTest" class="btn btn-outline-primary" type="button">Manda una prova a me</button>
+          <button id="bulkSend" class="btn btn-tiffany" type="button">📧 Invia ora</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <script>
 "use strict";
@@ -215,6 +705,10 @@ const ACCORPA = {
   "E2K LECCO":"LECCO",
   "CONSULENTE DI FIDUCIA DI URCIUOLI GIULIO_BUSTO ARSIZIO":"CONSULENTI DI FIDUCIA DI URCIUOLI GIULIO"
 };
+/* Negozi che in rubrica hanno ancora la vecchia ragione sociale. */
+const ALIAS_EMAIL = { "EURO TEAM S.A.S. DI MECCOLA LUNA":"EUROTEAM SNC DI MECCOLA LUNA E MICHELE" };
+/* Il portale si apre sui negozi di questo area manager. */
+const MIO_AM = "ISERNIA";
 const LS = { mail:"rendicontazione_dealerEmailMap_v1", unioni:"rendicontazione_unioni_v1", inviati:"rendicontazione_inviati_v1" };
 
 /* ============ UTILITÀ ============ */
@@ -257,7 +751,8 @@ const dataIt = iso => iso ? iso.split("-").reverse().join("/") : "";
 /* ============ STATO ============ */
 let file = {};                 // brand -> { nome, pratiche, mese, anno, avvisi, n, tot }
 let negozi = [];               // negozi del mese, già accorpati
-let sel = new Set(), toccati = new Set();
+let scelta = new Set();        // negozi scelti a mano (vuoto = tutti quelli dell'AM)
+let amScelto = null;           // AM scelto a mano, altrimenti MIO_AM
 let emails = leggi(LS.mail), unioni = leggi(LS.unioni), inviati = leggi(LS.inviati);
 let mailAgenti = {};           // negozio -> email trovata nel file Plenitude
 let serverOn = false, serverFrom = "", inCorso = false, ferma = false;
@@ -290,22 +785,20 @@ function leggiFile(nomeFile, buffer){
       if (ok && !negozio){ avvisi.push("una pratica OK senza negozio"); continue; }
       if (!negozio) continue;
       const i = col("Cod. Agente"); if (i >= 0 && r[i]) agenteDi.push([negozio, String(r[i]).trim()]);
-      const p = { brand, negozio, am:norm(c.t("AM")), ok, servizio:t.servizio(c), compenso:0 };
-      if (ok){
-        /* solo le pratiche OK valgono; un importo negativo conta zero */
-        p.compenso = Math.max(0, comp||0);
-        const pag = t.pagamento(c), d = p.dati = {};
-        for (const [titolo, tipo] of COLONNE){
-          if (!t.col[titolo]) continue;
-          const x = t.col[titolo](c);
-          d[titolo] = tipo === "d" ? dataIso(x) : tipo === "n" ? numero(x) : String(x);
-        }
-        Object.assign(d, { "Negozio":negozio, "Stato":"OK", "Servizio":p.servizio, "Compenso":p.compenso,
-          "Metodo pagamento":/BOLLETTINO/i.test(pag) ? "Bollettino" : /SDD|ADDEBITO|DOMICILIAZIONE/i.test(pag) ? "Domiciliazione" : pag });
-        /* le pratiche di Mario Isernia assegnate a Simone Valido vanno a suo nome */
-        if (negozio === "VALIDO SIMONE" && /ISERNIA/i.test(d["Agente"]||"")) d["Agente"] = negozio;
-        if (comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${d["Codice contratto"]}`);
+      const p = { brand, negozio, am:norm(c.t("AM")), ok, stato, servizio:t.servizio(c), compenso:0 };
+      /* solo le pratiche OK valgono; un importo negativo conta zero */
+      p.compenso = ok ? Math.max(0, comp||0) : 0;
+      const pag = t.pagamento(c), d = p.dati = {};
+      for (const [titolo, tipo] of COLONNE){
+        if (!t.col[titolo]) continue;
+        const x = t.col[titolo](c);
+        d[titolo] = tipo === "d" ? dataIso(x) : tipo === "n" ? numero(x) : String(x);
       }
+      Object.assign(d, { "Negozio":negozio, "Stato":stato, "Servizio":p.servizio, "Compenso":p.compenso,
+        "Metodo pagamento":/BOLLETTINO/i.test(pag) ? "Bollettino" : /SDD|ADDEBITO|DOMICILIAZIONE/i.test(pag) ? "Domiciliazione" : pag });
+      /* le pratiche di Mario Isernia assegnate a Simone Valido vanno a suo nome */
+      if (negozio === "VALIDO SIMONE" && /ISERNIA/i.test(d["Agente"]||"")) d["Agente"] = negozio;
+      if (ok && comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${d["Codice contratto"]}`);
       pratiche.push(p);
     }
     if (assenti.size) avvisi.push(`colonne non trovate nel foglio "${s}": ${[...assenti].join(", ")}`);
@@ -330,13 +823,14 @@ async function caricaFile(lista){
       Object.entries(d.mails).forEach(([n,s]) => { if (s.size === 1) mailAgenti[n] = [...s][0]; });
     }catch(e){ errori.push(`${f.name}: ${e.message}`); }
   }
-  toccati.clear(); ricalcola();
+  scelta.clear(); ricalcola();
   if (errori.length) alert("File non caricati:\n\n" + errori.join("\n"));
 }
 
 /* ============ NEGOZI ============ */
+const tuttePratiche = () => BRANDS.flatMap(b => file[b.id]?.pratiche || []);
 function ricalcola(){
-  const tutte = BRANDS.flatMap(b => file[b.id]?.pratiche || []);
+  const tutte = tuttePratiche();
   /* quante pratiche ha ogni nome: il più usato dà il nome al negozio */
   const peso = new Map(), amDi = new Map();
   tutte.forEach(p => { peso.set(p.negozio,(peso.get(p.negozio)||0)+1+(p.ok?1000:0)); if (p.am) amDi.set(p.negozio,p.am); });
@@ -354,7 +848,7 @@ function ricalcola(){
   const risolvi = n => { let x = finale.get(n) || n, giri = 0; while (unioni[x] && unioni[x] !== x && giri++ < 10) x = unioni[x]; return x; };
   const map = new Map();
   for (const p of tutte){
-    const nome = risolvi(p.negozio);
+    const nome = p.gruppo = risolvi(p.negozio);
     if (!map.has(nome)) map.set(nome, { nome, am:"", nomi:new Set(), n:0, tot:0, brand:{} });
     const g = map.get(nome); g.nomi.add(p.negozio); if (!g.am || p.negozio===nome) g.am = p.am || g.am;
     if (!p.ok) continue;
@@ -363,15 +857,19 @@ function ricalcola(){
   }
   negozi = [...map.values()].sort((a,b) => b.tot-a.tot || a.nome.localeCompare(b.nome,"it"));
   negozi.forEach(g => Object.values(g.brand).forEach(b => b.righe.sort((x,y) => x.dati["Data firma"].localeCompare(y.dati["Data firma"]) || x.dati["Codice contratto"].localeCompare(y.dati["Codice contratto"]))));
-  const ams = [...new Set(negozi.map(g => g.am).filter(Boolean))].sort(), v = $("fAm").value;
-  $("fAm").innerHTML = '<option value="">Tutti gli AM</option>' + ams.map(a => `<option${a===v?" selected":""}>${esc(a)}</option>`).join("");
-  selezioneIniziale(); disegna();
+  const ams = [...new Set(negozi.map(g => g.am).filter(Boolean))].sort(), am = amScelto ?? MIO_AM;
+  for (const s of ["amFilter","edAmFilter"]){
+    $(s).innerHTML = '<option value="">Tutti</option>' + ams.map(a => `<option>${esc(a)}</option>`).join("");
+    $(s).value = ams.includes(am) ? am : "";
+  }
+  scelta = new Set([...scelta].filter(n => map.has(n)));
+  disegna();
 }
 
 /* Email: nome esatto, poi gli altri nomi del negozio, poi stesso nome
    scritto diversamente (anche le vecchie righe "NAPPA IVAN - RUNNER"). */
 function emailDi(g){
-  for (const n of [g.nome, ...g.nomi]) if (mailOk(emails[n])) return emails[n].trim();
+  for (const n of [g.nome, ...g.nomi, ALIAS_EMAIL[g.nome]]) if (mailOk(emails[n])) return emails[n].trim();
   const ks = new Set([g.nome, ...g.nomi].flatMap(n => ["p"+chiaveParole(n), "u"+chiaveUnita(n)])), trovate = new Set();
   for (const [n,m] of Object.entries(emails)){
     if (!mailOk(m)) continue;
@@ -385,51 +883,6 @@ const periodo = () => `${$("mese").value} ${$("anno").value}`.trim();
 const chiaveMese = () => `${$("anno").value}-${$("mese").value}`;
 const giaInviata = g => inviati[chiaveMese()]?.[g.nome];
 const pagato = g => g.tot > 0;
-
-function selezioneIniziale(){
-  const prima = sel; sel = new Set();
-  negozi.filter(pagato).forEach(g => { if (toccati.has(g.nome) ? prima.has(g.nome) : !giaInviata(g)) sel.add(g.nome); });
-}
-function visibili(){
-  const am = $("fAm").value, q = norm($("fTxt").value);
-  return negozi.filter(g => (!am || g.am===am) && (!q || [g.nome,...g.nomi].some(n => norm(n).includes(q))));
-}
-const scelti = () => visibili().filter(g => pagato(g) && sel.has(g.nome));
-
-/* ============ PAGINA ============ */
-function disegna(){
-  const mesi = new Set(Object.values(file).map(f => f.mese+" "+f.anno));
-  $("fileCards").innerHTML = BRANDS.map(b => {
-    const f = file[b.id];
-    const av = f ? f.avvisi.concat(mesi.size > 1 ? [`mese del file: ${f.mese || "non indicato"}`] : []) : [];
-    return `<div class="file" style="--b:var(--${b.id})"><strong>${b.nome}</strong>` + (f
-      ? `<div class="num">${contratti(f.n)} · ${eur(f.tot)}</div><div class="muted">${esc(f.nome)}</div>` + av.slice(0,4).map(a => `<div class="err">${esc(a)}</div>`).join("")
-      : `<div class="muted">File non ancora caricato</div>`) + "</div>";
-  }).join("");
-
-  const vis = visibili(), buoni = vis.filter(pagato), zero = vis.filter(g => !pagato(g));
-  $("rows").innerHTML = buoni.map(g => {
-    const m = emailDi(g), inv = giaInviata(g), altri = [...g.nomi].filter(n => n !== g.nome);
-    return `<tr data-n="${esc(g.nome)}"><td><input type="checkbox" class="ck" aria-label="Seleziona ${esc(g.nome)}"${sel.has(g.nome)?" checked":""}></td>
-      <td><b>${esc(g.nome)}</b>${altri.length ? `<small>Comprende: ${esc(altri.join(", "))}</small>` : ""}
-        <small>${m ? esc(m) : '<span class="tag ko">Email mancante</span>'}${inv ? ` <span class="tag ok">Inviata il ${esc(new Date(inv.quando).toLocaleDateString("it-IT"))}</span>` + (Math.abs(inv.tot-g.tot)>.005 ? ' <span class="tag wa">Importo cambiato dopo l\'invio</span>' : "") : ""}</small></td>
-      <td>${esc(g.am)}</td>` + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="n">${x ? `${eur(x.tot)}<small>${x.n}</small>` : "–"}</td>`; }).join("")
-      + `<td class="n"><b>${eur(g.tot)}</b><small>${g.n}</small></td>
-      <td><div class="act"><button class="btn sm" data-a="xls">Excel</button><button class="btn sm" data-a="wa">WhatsApp</button><button class="btn sm" data-a="mail">Mail</button></div></td></tr>`;
-  }).join("") || `<tr><td colspan="8" class="empty">${Object.keys(file).length ? "Nessun negozio con compensi per questa ricerca." : "Carica i file Excel del mese per vedere i negozi."}</td></tr>`;
-  const som = (f) => buoni.reduce((a,g) => a+f(g), 0);
-  $("foot").innerHTML = buoni.length ? `<tr><td></td><td>${buoni.length} negozi</td><td></td>` + BRANDS.map(b => `<td class="n">${eur(som(g => g.brand[b.id]?.tot||0))}<small>${som(g => g.brand[b.id]?.n||0)}</small></td>`).join("") + `<td class="n">${eur(som(g=>g.tot))}<small>${som(g=>g.n)}</small></td><td></td></tr>` : "";
-  $("senza").textContent = zero.length ? `Senza compensi, non ricevono nulla (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
-  pulsanti(); if (!$("vRub").hidden) rubrica();
-}
-function pulsanti(){
-  const n = scelti().length, tot = visibili().filter(pagato).length;
-  const nm = scelti().filter(emailDi).length;
-  $("bMail").disabled = !n; $("bXls").disabled = !n;
-  $("bMail").textContent = nm ? `Invia mail a ${nm} negozi` : "Invia mail";
-  $("bXls").textContent = n ? `Scarica ${n} Excel` : "Scarica Excel";
-  $("all").checked = n > 0 && n === tot; $("all").indeterminate = n > 0 && n < tot; $("all").disabled = !tot;
-}
 
 /* ============ EXCEL DEL NEGOZIO ============ */
 const nomeFile = g => `Rendicontazione ${periodo()} - ${g.nome.replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N} .&'_-]/gu,"").trim().replace(/\.+$/,"").slice(0,70)}.xlsx`;
@@ -450,7 +903,7 @@ async function creaExcel(g){
   r.addRow([]); aggiungi(["Brand","Servizio","Contratti","Compenso"], { font:{bold:true}, fill:pieno("FFE8EEF1") });
   for (const b of usati){
     const x = g.brand[b.id], serv = new Map();
-    x.righe.forEach(p => { const s = serv.get(p.servizio) || [0,0]; s[0]++; s[1] += p.compenso; serv.set(p.servizio, s); });
+    x.righe.filter(p => p.ok).forEach(p => { const s = serv.get(p.servizio) || [0,0]; s[0]++; s[1] += p.compenso; serv.set(p.servizio, s); });
     for (const n of ["Luce","Gas","Fibra","Pannello"]) if (serv.has(n)) aggiungi([b.nome, n, ...serv.get(n)]);
     aggiungi([`Totale ${b.nome}`, "", x.n, x.tot], { font:{bold:true,color:{argb:"FFFFFFFF"}}, fill:pieno(b.argb) });
   }
@@ -467,10 +920,10 @@ async function creaExcel(g){
       cols.forEach(([,tipo],i) => { const c = w.getCell(i+1); c.border = bordi; c.alignment = { vertical:"middle", horizontal:tipo==="t" ? "left" : "right" };
         if (tipo === "d") c.numFmt = "dd/mm/yyyy"; if (tipo === "n") c.numFmt = Number.isInteger(c.value) ? "#,##0" : "#,##0.0#"; if (tipo === "e"){ c.numFmt = EURO; c.fill = pieno("FFFFF2A8"); } });
     }
-    ws.autoFilter = { from:{row:1,column:1}, to:{row:x.n+1,column:cols.length} };
+    ws.autoFilter = { from:{row:1,column:1}, to:{row:x.righe.length+1,column:cols.length} };
     const lettera = ws.getColumn(cols.length).letter, tot = ws.addRow([]);
     tot.getCell(1).value = `Totale ${b.nome}: ${contratti(x.n)}`;
-    tot.getCell(cols.length).value = { formula:`SUM(${lettera}2:${lettera}${x.n+1})`, result:x.tot }; tot.getCell(cols.length).numFmt = EURO;
+    tot.getCell(cols.length).value = { formula:`SUM(${lettera}2:${lettera}${x.righe.length+1})`, result:x.tot }; tot.getCell(cols.length).numFmt = EURO;
     for (let i=1;i<=cols.length;i++){ const c = tot.getCell(i); c.font = { bold:true }; c.fill = pieno("FFE8EEF1"); c.border = bordi; }
   }
   return new Blob([await wb.xlsx.writeBuffer()], { type:TIPO_XLSX });
@@ -502,6 +955,78 @@ ${righeBrand(g)}
 Totale: ${contratti(g.n)}, ${eur(g.tot)}.
 Al tuo indirizzo mail trovi il file Excel con il dettaglio.`;
 
+/* ============ FILTRI ============ */
+function selezioneNegozi(){
+  const am = $("amFilter").value;
+  return negozi.filter(g => (!am || g.am === am) && (!scelta.size || scelta.has(g.nome)));
+}
+const statoDi = s => ({ "OK":"OK", "KO":"KO", "DA FIRMARE":"DA FIRMARE", "NON FIRMATO":"DA FIRMARE", "IN LAVORAZIONE":"IN LAVORAZIONE" })[s] || "ALTRI STATI";
+function righeFiltrate(){
+  const nomi = new Set(selezioneNegozi().map(g => g.nome)), st = new Set([...document.querySelectorAll("#stati input:checked")].map(x => x.value));
+  return tuttePratiche().filter(p => nomi.has(p.gruppo) && st.has(statoDi(p.stato)));
+}
+const singolo = () => { const l = selezioneNegozi(); return scelta.size === 1 && l.length === 1 ? l[0] : null; };
+
+/* ============ PAGINA ============ */
+const card = (cls, l, v) => `<div class="stat-card mini ${cls}"><div class="label">${l}</div><div class="value">${v}</div></div>`;
+const vuoto = (n, t) => `<tr><td colspan="${n}" class="text-center text-muted py-4">${t}</td></tr>`;
+const formato = (tipo, v) => v === undefined || v === null || v === "" ? "" : tipo === "e" ? eur(v) : tipo === "d" ? dataIt(v) : tipo === "n" ? Number(v).toLocaleString("it-IT") : esc(v);
+
+function disegna(){
+  const caricati = Object.values(file), mesi = new Set(caricati.map(f => f.mese+" "+f.anno)), pieno = negozi.length > 0;
+  $("filePill").classList.toggle("empty", !caricati.length);
+  $("filePillTxt").textContent = caricati.length ? `File: ${caricati.length} di 3 · ${periodo()}` : "File: nessuno";
+  $("fileCards").innerHTML = BRANDS.map(b => {
+    const f = file[b.id], av = f ? f.avvisi.concat(mesi.size > 1 ? [`mese del file: ${f.mese || "non indicato"}`] : []) : [];
+    return `<div class="fc" style="--b:var(--${b.id})"><strong>${b.nome}</strong> ` + (f ? `<span class="mini-note">${esc(f.nome)} · ${f.n} pratiche OK</span>` + av.slice(0,4).map(a => `<div class="err">${esc(a)}</div>`).join("") : `<span class="mini-note">file non caricato</span>`) + "</div>";
+  }).join("");
+
+  const perim = negozi.filter(g => !$("amFilter").value || g.am === $("amFilter").value);
+  $("dealerList").innerHTML = perim.map(g => `<option value="${esc(g.nome)}">`).join("");
+  $("dealerChips").innerHTML = [...scelta].sort().map(n => `<span class="chip">${esc(n)} <button type="button" data-n="${esc(n)}" aria-label="Togli ${esc(n)}">&times;</button></span>`).join("");
+
+  const righe = righeFiltrate(), gr = selezioneNegozi(), buoni = gr.filter(pagato), zero = gr.filter(g => !pagato(g));
+  $("statFiltered").textContent = righe.length.toLocaleString("it-IT");
+  $("statTotal").textContent = eur(righe.reduce((a,p) => a+p.compenso, 0));
+  $("statOk").textContent = righe.filter(p => p.ok).length.toLocaleString("it-IT");
+
+  const som = f => buoni.reduce((a,g) => a+f(g), 0);
+  $("pivotStats").innerHTML = card("ok","Tot OK",som(g=>g.n)) + card("total","Fatturato OK",eur(som(g=>g.tot)))
+    + BRANDS.map(b => `<div class="stat-card mini" style="--b:var(--${b.id})"><div class="label">${b.nome}</div><div class="value brand">${eur(som(g=>g.brand[b.id]?.tot||0))}</div></div>`).join("") + `<span class="mini-note ms-2">Mese: <span class="mono">${esc(cap(periodo()))}</span></span>`;
+  $("pivotBody").innerHTML = buoni.map(g => {
+    const m = emailDi(g), inv = giaInviata(g), altri = [...g.nomi].filter(n => n !== g.nome);
+    return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${altri.length ? `<div class="mini-note">Comprende: ${esc(altri.join(", "))}</div>` : ""}
+      <div class="mini-note">${m ? esc(m) : '<span class="pill-missing">EMAIL MANCANTE</span>'}${inv ? ` <span class="pill-ok">Inviata il ${new Date(inv.quando).toLocaleDateString("it-IT")}</span>${Math.abs(inv.tot-g.tot)>.005 ? ' <span class="pill-missing">Importo cambiato dopo l\'invio</span>' : ""}` : ""}</div></td>
+      <td class="num mono">${g.n}</td><td class="num mono"><strong>${eur(g.tot)}</strong></td>`
+      + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="num mono">${x ? `${eur(x.tot)} <span class="mini-note">(${x.n})</span>` : "—"}</td>`; }).join("")
+      + `<td><button class="btn btn-sm btn-wa" data-a="wa">WhatsApp</button> <button class="btn btn-sm btn-outline-primary" data-a="xls">Excel</button> <button class="btn btn-sm btn-outline-success" data-a="mail">Mail</button></td></tr>`;
+  }).join("") || vuoto(7, pieno ? "Nessun negozio con compensi per questa selezione." : "Importa i file per vedere la dashboard.");
+  $("senza").textContent = zero.length ? `Senza compensi, non ricevono né file né mail (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
+
+  $("theadRow").innerHTML = ["Dealer","AM","Brand", ...COLONNE.slice(1).map(c => c[0])].map(t => `<th>${t}</th>`).join("");
+  $("tbody").innerHTML = righe.map(p => `<tr class="row-status-${statoDi(p.stato).replace(/ /g,"-")}"><td>${esc(p.negozio)}</td><td>${esc(p.am)}</td><td>${BRANDS.find(b => b.id===p.brand).nome}</td>`
+    + COLONNE.slice(1).map(([t,tipo]) => `<td${tipo==="t" ? "" : ' class="num"'}>${formato(tipo, p.dati[t])}</td>`).join("") + "</tr>").join("") || vuoto(COLONNE.length+2, pieno ? "Nessuna riga per questi filtri." : "Importa i file per vedere le pratiche.");
+
+  ["amFilter","btnShowSelected","dealerSearch","btnAddDealer"].forEach(i => $(i).disabled = !pieno);
+  document.querySelectorAll("#stati input").forEach(x => x.disabled = !pieno);
+  $("btnClearDealers").disabled = !scelta.size; $("btnExportXlsx").disabled = !righe.length; $("btnBulkDownload").disabled = $("btnBulkSendMail").disabled = !buoni.length;
+  $("btnBulkDownload").textContent = scelta.size ? `Scarica i negozi selezionati (${buoni.length})` : $("amFilter").value ? `Scarica tutti i negozi dell'AM (${buoni.length})` : `Scarica tutti i negozi (${buoni.length})`;
+  $("btnBulkSendMail").textContent = scelta.size ? `📧 Invia mail ai negozi selezionati` : "📧 Invia mail a tutti i negozi";
+  const uno = singolo(); $("emailTo").disabled = $("btnSaveEmail").disabled = $("btnClearEmail").disabled = !uno; $("btnEmailDealer").disabled = !uno || !pagato(uno);
+  $("emailTo").value = uno ? emailDi(uno) : "";
+  if ($("viewEmails").classList.contains("active")) rubrica();
+}
+
+/* ============ SELEZIONE NEGOZI ============ */
+let dm = new Set();
+function dmDisegna(){
+  const am = $("amFilter").value, q = norm($("dmSearch").value), l = negozi.filter(g => (!am || g.am===am));
+  $("dmTot").textContent = l.length; $("dmCount").textContent = l.filter(g => dm.has(g.nome)).length; $("dmAmLabel").textContent = am || "Tutti";
+  $("dmBody").innerHTML = l.filter(g => !q || norm(g.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,"it")).map(g => { const m = emailDi(g);
+    return `<tr data-n="${esc(g.nome)}"><td><input type="checkbox" class="form-check-input"${dm.has(g.nome)?" checked":""} aria-label="Seleziona ${esc(g.nome)}"></td><td><strong>${esc(g.nome)}</strong></td><td>${esc(g.am)}</td><td>${m ? esc(m) : '<span class="pill-missing">MANCANTE</span>'}</td></tr>`; }).join("") || vuoto(4,"Nessun negozio trovato.");
+}
+const perimetroDm = () => negozi.filter(g => !$("amFilter").value || g.am===$("amFilter").value).map(g => g.nome);
+
 /* ============ INVIO ============ */
 async function chiama(path, body, ms=90000){
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
@@ -513,73 +1038,94 @@ async function chiama(path, body, ms=90000){
   } finally { clearTimeout(t); }
 }
 async function controllaServer(){
-  try{ const j = await chiama("/api/health", null, 2500); serverOn = j.versione >= 3; serverFrom = j.from || ""; $("server").textContent = serverOn ? `Invio mail: attivo (${serverFrom})` : "Invio mail: server da riavviare"; }
-  catch{ serverOn = false; $("server").textContent = "Invio mail: spento"; }
-  $("server").classList.toggle("on", serverOn);
+  let t;
+  try{ const j = await chiama("/api/health", null, 2500); serverOn = j.versione >= 3; serverFrom = j.from || ""; t = serverOn ? `Server: attivo (${serverFrom})` : "Server: da riavviare"; }
+  catch{ serverOn = false; t = "Server: spento"; }
+  $("serverStatusTxt").textContent = t; $("serverStatus").classList.toggle("online", serverOn); $("serverStatus").classList.toggle("offline", !serverOn);
 }
 const spedisci = async (g, to, prova) => chiama("/api/send", { to, subject:(prova?"[PROVA] ":"")+oggetto(g), text:testoMail(g), filename:nomeFile(g), excel:await base64(await creaExcel(g)) });
 
-let daInviare = [];
+let anteprima = [], bloccato = false;
 async function apriInvio(lista){
+  if (inCorso) return;
   await controllaServer();
-  const conMail = lista.filter(emailDi), senzaMail = lista.filter(g => !emailDi(g));
-  daInviare = conMail;
-  const mancanti = BRANDS.filter(b => !file[b.id]).map(b => b.nome), mesi = new Set(Object.values(file).map(f => f.mese+f.anno));
-  const zero = visibili().filter(g => !pagato(g)), rif = conMail.filter(giaInviata);
-  const doppie = {}; conMail.forEach(g => (doppie[emailDi(g).toLowerCase()] = doppie[emailDi(g).toLowerCase()] || []).push(g.nome));
+  const mesi = new Set(Object.values(file).map(f => f.mese+f.anno)), mancanti = BRANDS.filter(b => !file[b.id]).map(b => b.nome);
+  anteprima = lista.map(g => ({ g, mail:emailDi(g), inv:giaInviata(g), ok:pagato(g) && !!emailDi(g) })).sort((a,b) => pagato(b.g)-pagato(a.g) || a.g.nome.localeCompare(b.g.nome,"it"));
+  anteprima.forEach(x => x.sel = x.ok && !x.inv);
+  const pag = anteprima.filter(x => pagato(x.g)), zero = anteprima.filter(x => !pagato(x.g)), altri = pag.filter(x => x.g.am !== MIO_AM);
+  const doppie = {}; pag.filter(x => x.mail).forEach(x => (doppie[x.mail.toLowerCase()] = doppie[x.mail.toLowerCase()] || []).push(x.g.nome));
   const note = [];
-  if (!serverOn) note.push(["ko",'Il programma di invio è spento. Apri "AVVIA SERVER" e riprova. Se Chrome chiede di accedere ad altre app o servizi su questo dispositivo, premi Consenti.']);
-  if (mancanti.length) note.push(["wa",`Non hai caricato ${mancanti.join(" e ")}: le mail partirebbero senza quella produzione.`]);
-  if (mesi.size > 1) note.push(["ko","I file caricati sono di mesi diversi. Controlla prima di inviare."]);
-  if (rif.length) note.push(["wa",`Hanno già ricevuto la mail di ${periodo()}: ${rif.map(g=>g.nome).join(", ")}.`]);
-  Object.entries(doppie).filter(([,n]) => n.length>1).forEach(([m,n]) => note.push(["wa",`Stessa email (${m}) per più negozi: ${n.join(", ")}.`]));
-  if (senzaMail.length) note.push(["ko",`Senza email, non ricevono la mail: ${senzaMail.length}`, senzaMail]);
-  if (zero.length && lista.length > 1) note.push(["wa",`Senza compensi, esclusi: ${zero.length}`, zero]);
-  $("dTitle").textContent = `Rendicontazione ${periodo()}: ${conMail.length} mail da inviare`;
-  $("dBody").innerHTML = note.map(([c,t,l]) => l ? `<details class="note ${c}"><summary>${esc(t)}</summary>${l.map(g=>esc(g.nome)).join("<br>")}</details>` : `<div class="note ${c}">${esc(t)}</div>`).join("")
-    + (conMail.length ? `<div class="tw" style="max-height:40vh"><table><thead><tr><th>Negozio</th><th>Email</th><th class="n">Contratti</th><th class="n">Compenso</th></tr></thead><tbody>${conMail.map(g => `<tr><td>${esc(g.nome)}</td><td>${esc(emailDi(g))}</td><td class="n">${g.n}</td><td class="n">${eur(g.tot)}</td></tr>`).join("")}</tbody></table></div>` : "");
-  $("dGo").hidden = false; $("dGo").textContent = `Invia ${conMail.length} mail`; $("dGo").disabled = !serverOn || !conMail.length || mesi.size > 1;
-  $("dTest").hidden = false; $("dTest").disabled = !serverOn || !serverFrom || !conMail.length; $("dTest").textContent = "Manda una prova a me";
-  $("dClose").textContent = "Annulla"; if (!$("dlg").open) $("dlg").showModal();
+  if (!serverOn) note.push('Il server è spento. Apri "AVVIA SERVER" e riprova. Se Chrome chiede di accedere ad app o servizi su questo dispositivo, premi Consenti.');
+  if (mancanti.length) note.push(`Non hai caricato ${mancanti.join(" e ")}: le mail partirebbero senza quella produzione.`);
+  if (mesi.size > 1) note.push("I file caricati sono di mesi diversi: l'invio è bloccato.");
+  if (altri.length) note.push(`${altri.length} negozi sono di altri area manager.`);
+  Object.entries(doppie).filter(([,n]) => n.length > 1).forEach(([m,n]) => note.push(`Stessa email (${m}) per più negozi: ${n.join(", ")}.`));
+  if (zero.length) note.push(`Senza compensi, non ricevono né file né mail (${zero.length}): ${zero.map(x => x.g.nome).join(", ")}`);
+  bloccato = mesi.size > 1 || !serverOn;
+  $("bpNote").innerHTML = note.map(t => `<div class="nota">${esc(t)}</div>`).join("");
+  $("bpStats").innerHTML = card("","Negozi totali",anteprima.length) + card("ok","Pronti",pag.filter(x=>x.mail).length) + card("ko","Senza email",pag.filter(x=>!x.mail).length) + card("ko","Senza compensi",zero.length)
+    + card("ok","Tot OK",pag.reduce((a,x)=>a+x.g.n,0)) + card("total","Tot fatturato OK",eur(pag.reduce((a,x)=>a+x.g.tot,0)));
+  $("bpBody").innerHTML = anteprima.map((x,i) => `<tr data-i="${i}"${x.ok ? "" : ' class="row-warn"'}><td><input type="checkbox" class="form-check-input"${x.sel?" checked":""}${x.ok?"":" disabled"} aria-label="Invia a ${esc(x.g.nome)}"></td><td class="vai"><strong>${esc(x.g.nome)}</strong></td>
+    <td>${x.mail ? esc(x.mail) : '<span class="pill-missing">MANCANTE</span>'}</td><td class="num mono">${x.g.n}</td><td class="num mono">${eur(x.g.tot)}</td>
+    <td>${!pagato(x.g) ? "Senza compensi" : !x.mail ? "Senza email" : x.inv ? `Già inviata il ${new Date(x.inv.quando).toLocaleDateString("it-IT")}` : '<span class="pill-ok">Pronto</span>'}</td></tr>`).join("");
+  $("bulkTitle").textContent = `Anteprima invio massivo: ${periodo()}`; $("bulkHint").textContent = serverFrom ? `Mittente: ${serverFrom}` : "";
+  $("stepPreview").hidden = false; $("stepSending").hidden = true; $("bulkSend").hidden = $("bulkTest").hidden = false; $("bulkTest").textContent = "Manda una prova a me"; $("bulkCancel").textContent = "Annulla"; $("bulkCancel").disabled = false;
+  contaInvio(); $("bulkModal").classList.add("active");
+}
+function contaInvio(){
+  const n = anteprima.filter(x => x.sel).length;
+  $("bpSel").textContent = n; $("bpOf").textContent = anteprima.filter(x => x.ok).length;
+  $("bulkSend").textContent = `📧 Invia ora (${n})`; $("bulkSend").disabled = bloccato || !n; $("bulkTest").disabled = bloccato || !serverFrom || !anteprima.some(x => pagato(x.g));
 }
 async function invia(){
-  const lista = daInviare; if (!lista.length || inCorso) return;
-  inCorso = true; ferma = false; const mese = chiaveMese(); let ok = 0; const errori = [];
-  $("dTitle").textContent = "Invio in corso, non chiudere la pagina"; $("dGo").hidden = $("dTest").hidden = true; $("dClose").textContent = "Interrompi";
-  $("dBody").innerHTML = `<div id="conta">0 di ${lista.length}</div><progress id="prog" max="${lista.length}" value="0"></progress><div id="log"></div>`;
-  const riga = (c,t) => { const d = document.createElement("div"); d.className = c; d.textContent = t; $("log").append(d); d.scrollIntoView({block:"nearest"}); };
+  const lista = anteprima.filter(x => x.sel && x.ok).map(x => x.g); if (!lista.length || inCorso || bloccato) return;
+  inCorso = true; ferma = false; const mese = chiaveMese(); let ok = 0, err = 0;
+  $("bulkTitle").textContent = "Invio in corso, non chiudere la pagina"; $("sendLabel").textContent = "Invio in corso…"; $("sendLog").textContent = ""; $("sendBar").style.width = "0"; $("sendTxt").textContent = `0 / ${lista.length}`; $("sendOk").textContent = $("sendErr").textContent = "0";
+  $("stepPreview").hidden = true; $("stepSending").hidden = false; $("bulkSend").hidden = $("bulkTest").hidden = true; $("bulkCancel").textContent = "Interrompi";
+  const riga = (c,t) => { const d = document.createElement("div"); d.className = "log-line "+c; d.textContent = t; $("sendLog").append(d); $("sendLog").scrollTop = 1e6; };
   for (const [i,g] of lista.entries()){
     if (ferma) break;
     try{
-      await spedisci(g, emailDi(g)); ok++;
+      await spedisci(g, emailDi(g)); $("sendOk").textContent = ++ok;
       (inviati[mese] = inviati[mese] || {})[g.nome] = { quando:new Date().toISOString(), tot:g.tot }; scrivi(LS.inviati, inviati);
-      sel.delete(g.nome); toccati.add(g.nome); riga("ok", `Inviata: ${g.nome}`);
-    }catch(e){ errori.push(g); riga("ko", `Non inviata: ${g.nome} (${e.name==="AbortError" ? "nessuna risposta: controlla la posta prima di rimandare" : e.message})`); }
-    $("prog").value = i+1; $("conta").textContent = `${i+1} di ${lista.length}`;
+      riga("ok", `Inviata: ${g.nome} → ${emailDi(g)}`);
+    }catch(e){ $("sendErr").textContent = ++err; riga("err", `Non inviata: ${g.nome} (${e.name==="AbortError" ? "nessuna risposta: controlla la posta prima di rimandare" : e.message})`); }
+    $("sendBar").style.width = (i+1)/lista.length*100+"%"; $("sendTxt").textContent = `${i+1} / ${lista.length}`;
   }
-  inCorso = false;
-  $("dTitle").textContent = `${ferma ? "Invio interrotto" : "Invio terminato"}: ${ok} inviate` + (errori.length ? `, ${errori.length} non inviate` : "") + (lista.length-ok-errori.length ? `, ${lista.length-ok-errori.length} non partite` : "");
-  $("dClose").textContent = "Chiudi"; $("dClose").disabled = false; disegna();
+  inCorso = false; const resto = lista.length-ok-err;
+  $("bulkTitle").textContent = $("sendLabel").textContent = `${ferma ? "Invio interrotto" : "Invio terminato"}: ${ok} inviate` + (err ? `, ${err} non inviate` : "") + (resto ? `, ${resto} non partite` : "");
+  $("bulkCancel").textContent = "Chiudi"; $("bulkCancel").disabled = false; disegna();
+}
+async function excelEMail(g){
+  if (!emailDi(g)) return alert(`Manca l'email di ${g.nome}.`);
+  scarica(await creaExcel(g), nomeFile(g));
+  location.href = `mailto:${encodeURIComponent(emailDi(g))}?subject=${encodeURIComponent(oggetto(g))}&body=${encodeURIComponent(testoMail(g))}`;
 }
 
 /* ============ RUBRICA ============ */
+/* negozi salvati in passato che questo mese non sono nei file */
+function soloSalvati(){
+  const ks = new Set(negozi.flatMap(g => [g.nome, ...g.nomi, ALIAS_EMAIL[g.nome]||""]).flatMap(n => [n, "p"+chiaveParole(n), "u"+chiaveUnita(n)]));
+  return Object.keys(emails).filter(n => mailOk(emails[n])).filter(n => { const x = n.replace(/^NAPPA IVAN - /,""); return !ks.has(n) && !ks.has("p"+chiaveParole(x)) && !ks.has("u"+chiaveUnita(x)); }).map(n => ({ nome:n, nomi:new Set([n]), am:"", salvato:true, tot:0 }));
+}
 function rubrica(){
-  const q = norm($("rTxt").value), miss = $("rMiss").checked;
-  const l = negozi.filter(g => (!q || norm(g.nome).includes(q)) && (!miss || !emailDi(g))).sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
-  const opz = negozi.map(g => g.nome).sort((a,b)=>a.localeCompare(b,"it"));
-  $("rRows").innerHTML = l.map(g => { const m = emailDi(g), s = !m && suggerita(g);
-    const uniti = Object.keys(unioni).filter(k => unioni[k] === g.nome);
-    return `<tr data-n="${esc(g.nome)}"><td><b>${esc(g.nome)}</b>${pagato(g) ? "" : "<small>Senza compensi questo mese</small>"}${uniti.map(u => `<small>Unito: ${esc(u)} <button class="btn sm" data-sep="${esc(u)}">Separa</button></small>`).join("")}</td><td>${esc(g.am)}</td>
-      <td><input type="email" class="em" style="width:min(300px,100%)" value="${esc(m)}" placeholder="Email del negozio" aria-label="Email ${esc(g.nome)}">${s ? `<small>Nel file Plenitude: ${esc(s)} <button class="btn sm" data-usa="${esc(s)}">Usa</button></small>` : ""}</td>
-      <td><select class="un" style="max-width:230px" aria-label="Unisci ${esc(g.nome)}"><option value="">–</option>${opz.filter(n => n!==g.nome).map(n => `<option>${esc(n)}</option>`).join("")}</select></td></tr>`; }).join("")
-    || `<tr><td colspan="4" class="empty">${negozi.length ? "Nessun negozio trovato." : "Carica i file del mese per vedere i negozi."}</td></tr>`;
+  const am = $("edAmFilter").value, q = norm($("edSearch").value), miss = $("edOnlyMissing").checked;
+  const perim = negozi.filter(g => !am || g.am===am), per = (a,b) => a.nome.localeCompare(b.nome,"it");
+  $("edTot").textContent = perim.length; $("edWith").textContent = perim.filter(emailDi).length; $("edMissing").textContent = perim.filter(g => !emailDi(g)).length; $("edSaved").textContent = Object.values(emails).filter(mailOk).length;
+  const l = [...perim.sort(per), ...soloSalvati().sort(per)].filter(g => (!q || norm(g.nome).includes(q)) && (!miss || !emailDi(g))), opz = negozi.map(g => g.nome).sort((a,b)=>a.localeCompare(b,"it"));
+  $("edBody").innerHTML = l.map(g => { const m = emailDi(g), s = !m && suggerita(g), uniti = Object.keys(unioni).filter(k => unioni[k]===g.nome);
+    return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${g.salvato ? "" : pagato(g) ? "" : '<div class="mini-note">Senza compensi questo mese</div>'}${uniti.map(u => `<div class="mini-note">Unito: ${esc(u)} <button class="btn btn-sm btn-link p-0" data-sep="${esc(u)}">Separa</button></div>`).join("")}</td><td>${esc(g.am) || "—"}</td>
+      <td><input type="email" class="form-control form-control-sm em" style="min-width:230px" value="${esc(m)}" placeholder="Email del negozio" aria-label="Email ${esc(g.nome)}">${s ? `<div class="mini-note mt-1">Nel file Plenitude: ${esc(s)} <button class="btn btn-sm btn-link p-0" data-a="usa" data-m="${esc(s)}">Usa</button></div>` : ""}</td>
+      <td>${m ? (g.salvato ? '<span class="pill-ok">SALVATA</span> <span class="mini-note">non nei file del mese</span>' : '<span class="pill-ok">OK</span>') : '<span class="pill-missing">MANCANTE</span>'}</td>
+      <td><button class="btn btn-sm btn-outline-primary" data-a="salva">Salva</button> <button class="btn btn-sm btn-outline-secondary" data-a="togli"${m?"":" disabled"}>Rimuovi</button>${pagato(g) ? ` <button class="btn btn-sm btn-tiffany" data-a="crea"${m?"":" disabled"}>Crea Excel + Apri Mail</button>` : ""}</td>
+      <td>${g.salvato ? "" : `<select class="form-select form-select-sm un" style="max-width:220px" aria-label="Unisci ${esc(g.nome)}"><option value="">–</option>${opz.filter(n => n!==g.nome).map(n => `<option>${esc(n)}</option>`).join("")}</select>`}</td></tr>`; }).join("") || vuoto(6,"Nessun negozio trovato.");
 }
 function salvaMail(g, v){
   v = v.trim();
   if (v && !mailOk(v)) return false;
   g.nomi.forEach(n => delete emails[n]);
   if (v) emails[g.nome] = v; else {
-    delete emails[g.nome];
+    delete emails[g.nome]; delete emails[ALIAS_EMAIL[g.nome]];
     /* tolta davvero: via anche il vecchio nome che la farebbe ricomparire */
     for (const n of Object.keys(emails)){ const x = n.replace(/^NAPPA IVAN - /,""); if (chiaveParole(x)===chiaveParole(g.nome) || chiaveUnita(x)===chiaveUnita(g.nome)) delete emails[n]; }
   }
@@ -587,61 +1133,87 @@ function salvaMail(g, v){
 }
 
 /* ============ EVENTI ============ */
-const trova = e => { const tr = e.target.closest("tr[data-n]"); return tr && negozi.find(g => g.nome === tr.dataset.n); };
+const riga = e => e.target.closest("tr[data-n]"), trova = e => { const n = riga(e)?.dataset.n; return n && (negozi.find(g => g.nome===n) || soloSalvati().find(g => g.nome===n)); };
 function scarica(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),20000); }
-function scheda(rub){ $("vMain").hidden = rub; $("vRub").hidden = !rub; $("tabMain").setAttribute("aria-selected",!rub); $("tabRub").setAttribute("aria-selected",rub); rub ? rubrica() : disegna(); }
+function scheda(rub){ $("viewMain").classList.toggle("active",!rub); $("viewEmails").classList.toggle("active",rub); $("tabMain").classList.toggle("active",!rub); $("tabEmails").classList.toggle("active",rub); disegna(); }
 
+$("stati").innerHTML = [["OK","ok",1],["KO","ko",1],["DA FIRMARE","nf",1],["IN LAVORAZIONE","il",0],["ALTRI STATI","alt",0]].map(([s,c,on]) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="st-${c}" value="${s}"${on?" checked":""}><label class="form-check-label" for="st-${c}">${s} <span class="status-tag ${c}">●</span></label></div>`).join("");
+$("stati").onchange = disegna;
 $("mese").innerHTML = MESI.map(m => `<option value="${m}">${cap(m)}</option>`).join("");
 { const d = new Date(); d.setDate(0); $("mese").value = MESI[d.getMonth()]; $("anno").value = d.getFullYear(); }
-$("files").onchange = e => { const l = [...e.target.files]; e.target.value = ""; if (l.length) caricaFile(l); };
-["dragover","dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.toggle("over", t==="dragover"); if (t==="drop") caricaFile([...e.dataTransfer.files]); }));
-$("reset").onclick = () => { file = {}; toccati.clear(); ricalcola(); };
-$("mese").onchange = $("anno").onchange = () => { selezioneIniziale(); disegna(); };
-$("fAm").onchange = $("fTxt").oninput = disegna;
-$("all").onchange = e => { visibili().filter(pagato).forEach(g => { toccati.add(g.nome); e.target.checked ? sel.add(g.nome) : sel.delete(g.nome); }); disegna(); };
-$("rows").addEventListener("change", e => { if (!e.target.matches(".ck")) return; const g = trova(e); toccati.add(g.nome); e.target.checked ? sel.add(g.nome) : sel.delete(g.nome); pulsanti(); });
-$("rows").addEventListener("click", async e => {
+$("mese").onchange = $("anno").onchange = disegna;
+$("fileInput").onchange = e => { const l = [...e.target.files]; if (l.length) caricaFile(l).then(() => e.target.value = ""); };
+["dragover","dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.toggle("over", t==="dragover"); if (t==="drop" && e.dataTransfer.files.length) caricaFile([...e.dataTransfer.files]); }));
+$("btnReset").onclick = () => { file = {}; scelta.clear(); amScelto = null; ricalcola(); };
+$("amFilter").onchange = () => { amScelto = $("amFilter").value; scelta.clear(); $("edAmFilter").value = amScelto; disegna(); };
+function aggiungi(){ const v = norm($("dealerSearch").value); if (!v) return; const l = negozi.filter(g => !$("amFilter").value || g.am===$("amFilter").value), g = l.find(g => norm(g.nome)===v) || (l.filter(g => norm(g.nome).includes(v)).length===1 && l.find(g => norm(g.nome).includes(v))); if (!g) return alert("Negozio non trovato: scegli un nome dall'elenco."); scelta.add(g.nome); $("dealerSearch").value = ""; disegna(); }
+$("btnAddDealer").onclick = aggiungi; $("dealerSearch").onkeydown = e => { if (e.key==="Enter") aggiungi(); };
+$("btnClearDealers").onclick = () => { scelta.clear(); disegna(); };
+$("dealerChips").onclick = e => { if (e.target.dataset.n){ scelta.delete(e.target.dataset.n); disegna(); } };
+
+$("btnShowSelected").onclick = () => { dm = new Set(scelta.size ? scelta : perimetroDm()); $("dmSearch").value = ""; dmDisegna(); $("dealerModal").classList.add("active"); };
+$("dmSearch").oninput = dmDisegna;
+$("dmBody").onchange = e => { const n = riga(e).dataset.n; e.target.checked ? dm.add(n) : dm.delete(n); $("dmCount").textContent = perimetroDm().filter(n => dm.has(n)).length; };
+$("dmAll").onclick = () => { dm = new Set(perimetroDm()); dmDisegna(); }; $("dmNone").onclick = () => { dm.clear(); dmDisegna(); };
+$("dmInvert").onclick = () => { dm = new Set(perimetroDm().filter(n => !dm.has(n))); dmDisegna(); };
+$("dmCancel").onclick = $("dealerModalClose").onclick = () => $("dealerModal").classList.remove("active");
+$("dmConfirm").onclick = () => { const t = perimetroDm(), s = t.filter(n => dm.has(n)); if (!s.length) return alert("Seleziona almeno un negozio."); scelta = s.length === t.length ? new Set() : new Set(s); $("dealerModal").classList.remove("active"); disegna(); };
+
+$("btnSaveEmail").onclick = () => { if (!$("emailTo").value.trim() || !salvaMail(singolo(), $("emailTo").value)) return alert("Email non valida."); disegna(); };
+$("btnClearEmail").onclick = () => { salvaMail(singolo(), ""); disegna(); };
+$("btnEmailDealer").onclick = () => excelEMail(singolo());
+$("btnExportXlsx").onclick = async () => {
+  const g = { nome:singolo()?.nome || $("amFilter").value || "TUTTI", n:0, tot:0, brand:{} };
+  for (const p of righeFiltrate()){ const b = g.brand[p.brand] = g.brand[p.brand] || { n:0, tot:0, righe:[] }; b.righe.push(p); if (p.ok){ b.n++; g.n++; b.tot += p.compenso; g.tot += p.compenso; } }
+  scarica(await creaExcel(g), nomeFile(g).replace(/\.xlsx$/," (filtrato).xlsx"));
+};
+$("btnBulkDownload").onclick = async () => { for (const g of selezioneNegozi().filter(pagato)){ scarica(await creaExcel(g), nomeFile(g)); await new Promise(r=>setTimeout(r,300)); } };
+$("btnBulkSendMail").onclick = () => apriInvio(selezioneNegozi());
+$("pivotBody").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return; const g = trova(e);
   if (a === "xls") scarica(await creaExcel(g), nomeFile(g));
   if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(testoWa(g)), "_blank", "noopener");
-  if (a === "mail"){
-    if (!emailDi(g)){ alert(`Manca l'email di ${g.nome}. Inseriscila nella Rubrica email.`); return; }
-    await controllaServer();
-    if (serverOn) return apriInvio([g]);
-    scarica(await creaExcel(g), nomeFile(g));
-    alert("Il programma di invio è spento: ho scaricato il file Excel e apro la mail già scritta. Allega tu il file.");
-    location.href = `mailto:${encodeURIComponent(emailDi(g))}?subject=${encodeURIComponent(oggetto(g))}&body=${encodeURIComponent(testoMail(g))}`;
-  }
-});
-$("bXls").onclick = async () => { for (const g of scelti()){ scarica(await creaExcel(g), nomeFile(g)); await new Promise(r=>setTimeout(r,300)); } };
-$("bMail").onclick = () => apriInvio(scelti());
-$("dGo").onclick = invia;
-$("dTest").onclick = async () => { const b = $("dTest"); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(daInviare[0], serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
-$("dClose").onclick = () => { if (inCorso){ ferma = true; $("dClose").disabled = true; $("dClose").textContent = "Mi fermo dopo questa…"; } else $("dlg").close(); };
-$("dlg").addEventListener("cancel", e => { if (inCorso) e.preventDefault(); });
+  if (a === "mail") emailDi(g) ? apriInvio([g]) : alert(`Manca l'email di ${g.nome}. Inseriscila nella Rubrica Email Negozi.`);
+};
+
+$("bpBody").onchange = e => { anteprima[e.target.closest("tr").dataset.i].sel = e.target.checked; contaInvio(); };
+const bpTutti = v => { anteprima.forEach(x => x.sel = v && x.ok); document.querySelectorAll("#bpBody input:not(:disabled)").forEach(x => x.checked = v); contaInvio(); };
+$("bpAll").onclick = () => bpTutti(true); $("bpNone").onclick = () => bpTutti(false);
+$("bulkSend").onclick = invia;
+$("bulkTest").onclick = async () => { const b = $("bulkTest"), x = anteprima.find(x => x.sel) || anteprima.find(x => pagato(x.g)); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(x.g, serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
+$("bulkCancel").onclick = $("bulkX").onclick = () => { if (inCorso){ ferma = true; $("bulkCancel").disabled = true; $("bulkCancel").textContent = "Mi fermo dopo questa…"; } else $("bulkModal").classList.remove("active"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !inCorso) document.querySelectorAll(".modal-backdrop-custom.active").forEach(m => m.classList.remove("active")); });
 window.addEventListener("beforeunload", e => { if (inCorso) e.preventDefault(); });
-$("tabMain").onclick = () => scheda(false); $("tabRub").onclick = () => scheda(true);
-$("rTxt").oninput = $("rMiss").onchange = rubrica;
-$("rRows").addEventListener("change", e => {
+
+$("tabMain").onclick = () => scheda(false); $("tabEmails").onclick = () => scheda(true);
+$("edSearch").oninput = $("edOnlyMissing").onchange = $("edAmFilter").onchange = rubrica;
+$("edBody").addEventListener("change", e => {
   const g = trova(e); if (!g) return;
-  if (e.target.matches(".em")) e.target.style.borderColor = salvaMail(g, e.target.value) ? "var(--ok)" : "var(--ko)";
+  if (e.target.matches(".em")) e.target.classList.toggle("is-invalid", !!e.target.value.trim() && !mailOk(e.target.value));
   if (e.target.matches(".un") && e.target.value){
     const a = e.target.value;
-    if (confirm(`Unire "${g.nome}" a "${a}"?\nRiceverà una sola mail con un solo file.`)){ unioni[g.nome] = a; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); } else e.target.value = "";
+    if (confirm(`Unire "${g.nome}" a "${a}"?\nRiceverà una sola mail con un solo file.`)){ unioni[g.nome] = a; scrivi(LS.unioni, unioni); ricalcola(); } else e.target.value = "";
   }
 });
-$("rRows").addEventListener("click", e => {
-  if (e.target.dataset.usa){ salvaMail(trova(e), e.target.dataset.usa); rubrica(); }
-  if (e.target.dataset.sep){ delete unioni[e.target.dataset.sep]; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); }
+$("edBody").addEventListener("click", e => {
+  if (e.target.dataset.sep){ delete unioni[e.target.dataset.sep]; scrivi(LS.unioni, unioni); return ricalcola(); }
+  const a = e.target.dataset.a; if (!a) return; const g = trova(e), v = riga(e).querySelector(".em").value;
+  if (a === "crea") return excelEMail(g);
+  if (a === "salva" && (!v.trim() || !salvaMail(g, v))) return alert("Email non valida.");
+  if (a === "togli"){ if (!confirm(`Rimuovere l'email di ${g.nome}?`)) return; salvaMail(g, ""); }
+  if (a === "usa") salvaMail(g, e.target.dataset.m);
+  disegna();
 });
-$("rExp").onclick = () => scarica(new Blob([JSON.stringify({ map:emails, unioni }, null, 2)],{type:"application/json"}), `rubrica-negozi-${new Date().toISOString().slice(0,10)}.json`);
-$("rImp").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+$("edExport").onclick = () => scarica(new Blob([JSON.stringify({ map:emails, unioni }, null, 2)],{type:"application/json"}), `rubrica-negozi-${new Date().toISOString().slice(0,10)}.json`);
+$("edImport").onclick = () => $("edImportFile").click();
+$("edImportFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
   try{ const j = JSON.parse(await f.text()), m = j.map || j; let n = 0;
     Object.entries(m).forEach(([k,v]) => { if (typeof v==="string" && mailOk(v)){ emails[k.trim()] = v.trim(); n++; } });
     if (j.unioni && typeof j.unioni==="object") Object.assign(unioni, j.unioni);
-    scrivi(LS.mail, emails); scrivi(LS.unioni, unioni); ricalcola(); rubrica(); alert(`Importate ${n} email.`);
+    scrivi(LS.mail, emails); scrivi(LS.unioni, unioni); ricalcola(); alert(`Importate ${n} email.`);
   }catch{ alert("File non valido."); }
+  e.target.value = "";
 };
 ricalcola(); controllaServer(); setInterval(() => { if (!inCorso) controllaServer(); }, 10000);
 </script>

@@ -5,17 +5,17 @@ Pannello mensile: carica gli Excel dei compensi Plenitude, Sorgenia e Alperia, c
 ## Ogni mese
 
 1. Doppio click su `AVVIA SERVER.command`: accende l'invio e apre il portale.
-2. "Scegli i file Excel": anche tutti e tre insieme.
-3. Controlla i totali dei tre riquadri con le pivot dei file.
-4. Mancano email? Scheda "Rubrica email".
-5. "Invia mail": prima "Manda una prova a me", poi "Invia".
+2. "Scegli file": anche tutti e tre gli Excel insieme.
+3. Il portale si apre sui negozi dell'AM indicato in `MIO_AM` (`index.html`). Per vedere gli altri cambia il filtro AM.
+4. Mancano email? Scheda "Rubrica Email Negozi".
+5. "Invia mail a tutti i negozi": prima "Manda una prova a me", poi "Invia ora".
 
 ## Regole di calcolo
 
 - Contano solo le pratiche con STATO = OK; importi negativi = 0. Il compenso è quello della colonna COMPENSO, non viene ricalcolato.
 - Fogli letti: `DB COMMODITY` e `DB FIBRA` (Plenitude), `Database` (Sorgenia), `Export` (Alperia), riconosciuti dalle intestazioni e non dal nome.
 - Chi non ha compensi non riceve nulla e viene elencato.
-- Le "seconde utenze" e gli stessi negozi scritti in modo diverso (stesse parole e stesso AM) diventano un negozio solo. Gli altri casi: "Unisci a" nella rubrica o `ACCORPA` in `index.html`.
+- Le "seconde utenze" e gli stessi negozi scritti in modo diverso (stesse parole e stesso AM) diventano un negozio solo. Gli altri casi: "Unisci a" nella rubrica o `ACCORPA` in `index.html`. Se cambia la ragione sociale, `ALIAS_EMAIL` collega il nuovo nome alla email già salvata.
 
 Le colonne dell'Excel si decidono in `COLONNE` e `TRACCIATI` (`index.html`). Nell'export Sorgenia la data di inizio fornitura è dieci colonne dopo la sua intestazione, in Alperia le ultime colonne sono spostate di una.
 
