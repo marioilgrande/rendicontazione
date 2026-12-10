@@ -648,12 +648,15 @@ const BRANDS = [
 /* Colonne dell'Excel per il negozio, nell'ordine in cui compaiono.
    Tipo: t testo, d data, n numero, e importo. */
 const COLONNE = [
-  ["Negozio","t",34],["Agente","t",24],["Stato","t",8],["Data firma","d",12],["Codice contratto","t",17],["Codice cliente","t",15],["Cliente","t",30],
+  ["Negozio","t",34],["Agente","t",24],["Stato","t",8],["Motivo KO","t",46],["Data firma","d",12],["Codice contratto","t",17],["Codice cliente","t",15],["Cliente","t",30],
   ["Codice fiscale","t",20],["Partita IVA","t",15],["Tipo cliente","t",16],["Servizio","t",11],["Tipologia","t",24],["Offerta","t",34],
   ["POD","t",19],["PDR","t",18],["Indirizzo fornitura","t",36],["CAP","t",8],["Comune","t",22],["Provincia","t",10],
   ["Data inizio fornitura","d",14],["Metodo pagamento","t",17],["Consumo annuo","n",12],["Potenza kW","n",10],["Uso","t",28],
   ["Fornitore precedente","t",28],["Distributore","t",26],["Adotta un pannello","t",12],["Linea fibra","t",22],["Compenso","e",13]
 ];
+/* Motivo di un KO: i pezzi utili uniti, senza ripetizioni e senza tutto maiuscolo. */
+const motivo = (...v) => [...new Set(v.map(x => String(x||"").replace(/_/g," ").replace(/’/g,"'").replace(/\s+/g," ").trim().replace(/([a-z]{2}|TIMOE|TIMG)\.+$/,"$1")).filter(Boolean))]
+  .map(x => x.split(" - ").map(t => /[a-z]/.test(t) ? t : maiuscola(t).replace(/\b(ko|ok|doi|iv1|pod|pdr|ccq)\b/g, a => a.toUpperCase())).join(" - ")).join(" - ");
 /* Ogni foglio riconosciuto: "se" = intestazioni che lo identificano.
    "col": per ogni colonna dell'Excel, da dove si legge il dato.
    c.t(nome) = testo della colonna, c.v(nome) = valore originale,
@@ -662,6 +665,13 @@ const TRACCIATI = [
   { brand:"plenitude", se:["DEALER","STATO","COD PLICO","COMMODITY"],
     servizio:c => /PANNELLO/i.test(c.t("Tipo Prodotto")) ? "Pannello" : /GAS/i.test(c.t("Commodity")) ? "Gas" : "Luce",
     pagamento:c => c.t("Modalità pagamento"),
+    motivo:c => {
+      const sotto = c.t("Sottostato quote"), dett = c.t("Dettaglio Motivo Rifiuto"), check = c.t("Motivo Stato Checkcall");
+      if (/^CONFERMA KO$/i.test(sotto) && check) return /NON RISPONDE/i.test(check) ? "Check call: il cliente non risponde" : "Check call " + motivo(check.toLowerCase(), dett, c.t("Esito Checkcall"));
+      if (sotto || dett) return motivo(sotto, dett);
+      const rete = c.t("Motivazione KO GTW") || c.t("Motivazione KO"), gtw = c.t("Stato GTW");
+      return motivo(/ANNULLATA|NON AMMISSIBILE/i.test(gtw) ? gtw : "", rete) || (/CANCELLATO|RIFIUTATO/i.test(c.t("Stato quote")) ? motivo(c.t("Stato quote")) : "");
+    },
     col:{ "Data firma":c => c.v("Data Firma Offerta") || c.v("Data Inserimento"), "Codice contratto":c => c.t("Cod. Plico"), "Codice cliente":c => c.t("Cod. Cliente"),
       "Cliente":c => c.t("Nome o Ragione Sociale"), "Codice fiscale":c => c.t("Cod. Fiscale"), "Partita IVA":c => c.t("piva"), "Tipo cliente":c => maiuscola(c.t("Segmento cliente")),
       "Tipologia":c => maiuscola(c.t("Processo di Vendita")), "Offerta":c => c.t("Nome Prodotto").replace(/_/g," "), "POD":c => c.t("pod"), "PDR":c => c.t("pdr"),
@@ -671,6 +681,7 @@ const TRACCIATI = [
       "Adotta un pannello":c => ({Y:"Sì",N:"No"})[c.t("Flag Adotta un Pannello")] || "" } },
   { brand:"plenitude", se:["DEALER","STATO","COD PLICO","WHOLESALER"],
     servizio:() => "Fibra", pagamento:c => c.t("Modalità pagamento"),
+    motivo:c => motivo(c.t("Sottostato quote"), c.t("Dettaglio Motivo Rifiuto"), c.t("Motivazione KO")) || (c.t("causale_ordine_olo_som") && "Causale operatore " + c.t("causale_ordine_olo_som")),
     col:{ "Data firma":c => c.v("Data Firma Offerta") || c.v("Data Inserimento"), "Codice contratto":c => c.t("Cod. Plico"), "Codice cliente":c => c.t("Cod. Cliente"),
       "Cliente":c => c.t("Nome o Ragione Sociale"), "Codice fiscale":c => c.t("Cod. Fiscale"), "Partita IVA":c => c.t("piva"), "Tipo cliente":c => maiuscola(c.t("Segmento cliente")),
       "Tipologia":c => maiuscola(c.t("Processo di Vendita").replace(/^BROADBAND /,"")), "Offerta":c => c.t("Nome Prodotto"),
@@ -679,6 +690,7 @@ const TRACCIATI = [
       "Linea fibra":c => [c.t("tecnologia_bb"), c.t("profilo_accesso_bb")].filter(Boolean).join(" ") } },
   { brand:"sorgenia", se:["DEALER","STATO","CODICE PUNTO","TIPO DI FORNITURA"],
     servizio:c => /GAS/i.test(c.t("Tipo di fornitura")) ? "Gas" : "Luce", pagamento:c => c.t("Tipo di pagamento (Gruppo)"),
+    motivo:c => motivo(c.t("Causale passaggio in rifiutato") || c.t("Stato corrente punto")),
     col:{ "Agente":c => `${c.t("Agente - Cognome (Contratto)")} ${c.t("Agente - Nome (Contratto)")}`.trim(),
       "Data firma":c => c.v("Data firma (Contratto)"), "Codice contratto":c => c.t("Contratto"), "Codice cliente":c => c.t("Codice cliente (Contratto)"), "Cliente":c => c.t("Cliente - Nome completo (Contratto)"),
       "Codice fiscale":c => c.t("Cliente - Codice fiscale (Contratto)"), "Partita IVA":c => c.t("Cliente - Partita Iva Contratto business (Contratto)"), "Tipo cliente":c => c.t("Tipo contratto (Contratto)"),
@@ -692,6 +704,7 @@ const TRACCIATI = [
     servizio:c => /GAS/i.test(c.t("Utility")) ? "Gas" : "Luce",
     /* nell'export le ultime colonne sono spostate di una */
     pagamento:c => [c.t("Metodo Pagamento"), c.t("Applicazione IVA")].find(x => /SDD|BOLLETTINO/i.test(x)) || "",
+    motivo:c => motivo(c.t("Stato Proposta"), c.t("Motivazione Esito KO"), c.t("Motivazione inammissibilità"), c.t("Motivazione Esito Annullamento") || c.t("Motivazione Richiesta Annullamento")),
     col:{ "Agente":c => c.t("Agente/Owner proposta"), "Data firma":c => c.v("Data Stipula") || c.v("Data Creazione"), "Codice contratto":c => c.t("Codice Proposta"), "Codice cliente":c => c.t("Codice Cliente"),
       "Cliente":c => c.t("Nominativo Cliente"), "Tipo cliente":c => c.t("Tipo cliente"), "Tipologia":c => c.t("Tipo Proposta"), "Offerta":c => c.t("Nome Offerta"),
       "POD":c => /^IT/i.test(c.t("PDP")) ? c.t("PDP") : "", "PDR":c => /^\d+$/.test(c.t("PDP")) ? c.t("PDP").padStart(14,"0") : "",
@@ -798,6 +811,10 @@ function leggiFile(nomeFile, buffer){
         "Metodo pagamento":/BOLLETTINO/i.test(pag) ? "Bollettino" : /SDD|ADDEBITO|DOMICILIAZIONE/i.test(pag) ? "Domiciliazione" : pag });
       /* le pratiche di Mario Isernia assegnate a Simone Valido vanno a suo nome */
       if (negozio === "VALIDO SIMONE" && /ISERNIA/i.test(d["Agente"]||"")) d["Agente"] = negozio;
+      if (stato === "KO"){
+        d["Motivo KO"] = t.motivo(c); d["Data inizio fornitura"] = "";   // una pratica KO non parte
+        if (!d["Motivo KO"]){ d["Motivo KO"] = "Non indicato"; avvisi.push(`KO senza motivo: ${negozio}, contratto ${d["Codice contratto"]}`); }
+      }
       if (ok && comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${d["Codice contratto"]}`);
       pratiche.push(p);
     }
@@ -849,14 +866,15 @@ function ricalcola(){
   const map = new Map();
   for (const p of tutte){
     const nome = p.gruppo = risolvi(p.negozio);
-    if (!map.has(nome)) map.set(nome, { nome, am:"", nomi:new Set(), n:0, tot:0, brand:{} });
+    if (!map.has(nome)) map.set(nome, { nome, am:"", nomi:new Set(), n:0, tot:0, brand:{}, ko:{} });
     const g = map.get(nome); g.nomi.add(p.negozio); if (!g.am || p.negozio===nome) g.am = p.am || g.am;
+    if (p.stato === "KO") (g.ko[p.brand] = g.ko[p.brand] || []).push(p);
     if (!p.ok) continue;
     const b = g.brand[p.brand] = g.brand[p.brand] || { n:0, tot:0, righe:[] };
     b.n++; b.tot += p.compenso; b.righe.push(p); g.n++; g.tot += p.compenso;
   }
   negozi = [...map.values()].sort((a,b) => b.tot-a.tot || a.nome.localeCompare(b.nome,"it"));
-  negozi.forEach(g => Object.values(g.brand).forEach(b => b.righe.sort((x,y) => x.dati["Data firma"].localeCompare(y.dati["Data firma"]) || x.dati["Codice contratto"].localeCompare(y.dati["Codice contratto"]))));
+  negozi.forEach(g => [...Object.values(g.brand).map(b => b.righe), ...Object.values(g.ko)].forEach(l => l.sort((x,y) => x.dati["Data firma"].localeCompare(y.dati["Data firma"]) || x.dati["Codice contratto"].localeCompare(y.dati["Codice contratto"]))));
   const ams = [...new Set(negozi.map(g => g.am).filter(Boolean))].sort(), am = amScelto ?? MIO_AM;
   for (const s of ["amFilter","edAmFilter"]){
     $(s).innerHTML = '<option value="">Tutti</option>' + ams.map(a => `<option>${esc(a)}</option>`).join("");
@@ -882,47 +900,53 @@ const suggerita = g => { const s = new Set([...g.nomi].map(n => mailAgenti[n]).f
 const periodo = () => `${$("mese").value} ${$("anno").value}`.trim();
 const chiaveMese = () => `${$("anno").value}-${$("mese").value}`;
 const giaInviata = g => inviati[chiaveMese()]?.[g.nome];
-const pagato = g => g.tot > 0;
+const haKo = g => Object.keys(g.ko).length > 0;
+const nKo = (g, b) => (b ? [g.ko[b]||[]] : Object.values(g.ko)).reduce((a,l) => a+l.length, 0);
+/* riceve il file chi ha compensi oppure solo pratiche KO (totale a zero) */
+const daInviare = g => g.tot > 0 || haKo(g);
 
 /* ============ EXCEL DEL NEGOZIO ============ */
 const nomeFile = g => `Rendicontazione ${periodo()} - ${g.nome.replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N} .&'_-]/gu,"").trim().replace(/\.+$/,"").slice(0,70)}.xlsx`;
 const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/* Un foglio di riepilogo e un foglio per ogni brand venduto. */
+/* Un foglio di riepilogo e un foglio per ogni brand: prima le pratiche OK,
+   in fondo quelle KO con il motivo. */
 async function creaExcel(g){
   const wb = new ExcelJS.Workbook(); wb.creator = "E2K Distribution";
   const pieno = argb => ({ type:"pattern", pattern:"solid", fgColor:{argb} }), riga = { style:"thin", color:{argb:"FFD5DDE3"} };
   const bordi = { top:riga, bottom:riga, left:riga, right:riga }, EURO = '#,##0.00 "€"';
-  const usati = BRANDS.filter(b => g.brand[b.id]);
+  const usati = BRANDS.filter(b => g.brand[b.id] || g.ko[b.id]);
+  const dati = b => { const x = g.brand[b.id] || { n:0, tot:0, righe:[] }, righe = [...x.righe, ...(g.ko[b.id]||[])]; return { n:x.n, tot:x.tot, righe, ko:righe.filter(p => p.stato === "KO").length }; };
 
   const r = wb.addWorksheet("Riepilogo", { pageSetup:{ paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0 } });
-  r.columns = [{width:34},{width:16},{width:12},{width:16}];
-  r.mergeCells("A1:D1"); r.getCell("A1").value = `Rendicontazione ${periodo()}`; r.getCell("A1").font = { bold:true, size:16 };
-  r.mergeCells("A2:D2"); r.getCell("A2").value = g.nome; r.getCell("A2").font = { size:12 };
-  const aggiungi = (v, stile={}) => { const x = r.addRow(v); for (let i=1;i<=4;i++){ const c = x.getCell(i); c.border = bordi; if (stile.font) c.font = stile.font; if (stile.fill) c.fill = stile.fill; if (i>2) c.alignment = { horizontal:"right" }; } x.getCell(4).numFmt = EURO; return x; };
-  r.addRow([]); aggiungi(["Brand","Servizio","Contratti","Compenso"], { font:{bold:true}, fill:pieno("FFE8EEF1") });
+  r.columns = [{width:34},{width:16},{width:14},{width:10},{width:16}];
+  r.mergeCells("A1:E1"); r.getCell("A1").value = `Rendicontazione ${periodo()}`; r.getCell("A1").font = { bold:true, size:16 };
+  r.mergeCells("A2:E2"); r.getCell("A2").value = g.nome; r.getCell("A2").font = { size:12 };
+  const aggiungi = (v, stile={}) => { const x = r.addRow(v); for (let i=1;i<=5;i++){ const c = x.getCell(i); c.border = bordi; if (stile.font) c.font = stile.font; if (stile.fill) c.fill = stile.fill; if (i>2) c.alignment = { horizontal:"right" }; } x.getCell(5).numFmt = EURO; return x; };
+  r.addRow([]); aggiungi(["Brand","Servizio","Contratti OK","KO","Compenso"], { font:{bold:true}, fill:pieno("FFE8EEF1") });
   for (const b of usati){
-    const x = g.brand[b.id], serv = new Map();
-    x.righe.filter(p => p.ok).forEach(p => { const s = serv.get(p.servizio) || [0,0]; s[0]++; s[1] += p.compenso; serv.set(p.servizio, s); });
+    const x = dati(b), serv = new Map();
+    x.righe.filter(p => p.ok || p.stato === "KO").forEach(p => { const s = serv.get(p.servizio) || [0,0,0]; s[p.ok ? 0 : 1]++; s[2] += p.compenso; serv.set(p.servizio, s); });
     for (const n of ["Luce","Gas","Fibra","Pannello"]) if (serv.has(n)) aggiungi([b.nome, n, ...serv.get(n)]);
-    aggiungi([`Totale ${b.nome}`, "", x.n, x.tot], { font:{bold:true,color:{argb:"FFFFFFFF"}}, fill:pieno(b.argb) });
+    aggiungi([`Totale ${b.nome}`, "", x.n, x.ko, x.tot], { font:{bold:true,color:{argb:"FFFFFFFF"}}, fill:pieno(b.argb) });
   }
-  aggiungi(["Totale", "", g.n, g.tot], { font:{bold:true,size:13}, fill:pieno("FFFFF2A8") });
+  aggiungi(["Totale", "", g.n, usati.reduce((a,b) => a+dati(b).ko, 0), g.tot], { font:{bold:true,size:13}, fill:pieno("FFFFF2A8") });
 
   for (const b of usati){
-    const x = g.brand[b.id], previste = new Set(["Negozio","Stato","Servizio","Metodo pagamento","Compenso", ...TRACCIATI.filter(t => t.brand===b.id).flatMap(t => Object.keys(t.col))]);
+    const x = dati(b), previste = new Set(["Negozio","Stato","Servizio","Metodo pagamento","Compenso", ...(x.ko ? ["Motivo KO"] : []), ...TRACCIATI.filter(t => t.brand===b.id).flatMap(t => Object.keys(t.col))]);
     const cols = COLONNE.filter(c => previste.has(c[0])), ws = wb.addWorksheet(b.nome, { views:[{state:"frozen",ySplit:1}], pageSetup:{ paperSize:9, orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0, printTitlesRow:"1:1" } });
     ws.columns = cols.map(c => ({ width:c[2] }));
     const h = ws.addRow(cols.map(c => c[0])); h.height = 32;
     h.eachCell(c => { c.font = { bold:true, color:{argb:"FFFFFFFF"} }; c.fill = pieno(b.argb); c.border = bordi; c.alignment = { vertical:"middle", horizontal:"center", wrapText:true }; });
     for (const p of x.righe){
       const w = ws.addRow(cols.map(([t,tipo]) => { const v = p.dati[t]; return v === undefined || v === null || v === "" ? null : tipo === "d" ? new Date(v+"T00:00:00Z") : v; }));
-      cols.forEach(([,tipo],i) => { const c = w.getCell(i+1); c.border = bordi; c.alignment = { vertical:"middle", horizontal:tipo==="t" ? "left" : "right" };
-        if (tipo === "d") c.numFmt = "dd/mm/yyyy"; if (tipo === "n") c.numFmt = Number.isInteger(c.value) ? "#,##0" : "#,##0.0#"; if (tipo === "e"){ c.numFmt = EURO; c.fill = pieno("FFFFF2A8"); } });
+      cols.forEach(([t,tipo],i) => { const c = w.getCell(i+1); c.border = bordi; c.alignment = { vertical:"middle", horizontal:tipo==="t" ? "left" : "right" };
+        if (tipo === "d") c.numFmt = "dd/mm/yyyy"; if (tipo === "n") c.numFmt = Number.isInteger(c.value) ? "#,##0" : "#,##0.0#"; if (tipo === "e"){ c.numFmt = EURO; c.fill = pieno("FFFFF2A8"); }
+        if (p.stato === "KO"){ c.fill = pieno("FFFBE3E1"); c.font = { color:{argb:"FF9B1C1C"} }; if (t === "Motivo KO") c.alignment = { vertical:"middle", horizontal:"left", wrapText:true }; } });
     }
     ws.autoFilter = { from:{row:1,column:1}, to:{row:x.righe.length+1,column:cols.length} };
     const lettera = ws.getColumn(cols.length).letter, tot = ws.addRow([]);
-    tot.getCell(1).value = `Totale ${b.nome}: ${contratti(x.n)}`;
+    tot.getCell(1).value = `Totale ${b.nome}: ${contratti(x.n)} OK${x.ko ? `, ${x.ko} KO` : ""}`;
     tot.getCell(cols.length).value = { formula:`SUM(${lettera}2:${lettera}${x.righe.length+1})`, result:x.tot }; tot.getCell(cols.length).numFmt = EURO;
     for (let i=1;i<=cols.length;i++){ const c = tot.getCell(i); c.font = { bold:true }; c.fill = pieno("FFE8EEF1"); c.border = bordi; }
   }
@@ -933,7 +957,22 @@ const base64 = blob => new Promise((ok,no) => { const f = new FileReader(); f.on
 /* ============ TESTI ============ */
 const righeBrand = g => BRANDS.filter(b => g.brand[b.id]).map(b => `- ${b.nome}: ${contratti(g.brand[b.id].n)}, ${eur(g.brand[b.id].tot)}`).join("\n");
 const oggetto = g => `Rendicontazione ${periodo()} - ${g.nome}`;
-const testoMail = g =>
+const soloKo = g => !g.n && haKo(g);
+const righeKo = g => BRANDS.filter(b => nKo(g,b.id)).map(b => `- ${b.nome}: ${nKo(g,b.id)} KO`).join("\n");
+const testoMail = g => soloKo(g) ?
+`Ciao,
+
+in allegato la rendicontazione di ${periodo()} del negozio ${g.nome}.
+
+Questo mese non ci sono compensi, perché le pratiche inserite risultano KO:
+${righeKo(g)}
+
+Totale compensi: ${eur(0)}
+
+Nel file Excel trovi l'elenco delle pratiche con il motivo del KO. Se qualcosa non ti torna ti chiedo di segnalarmelo oggi.
+
+Grazie
+` :
 `Ciao,
 
 in allegato la rendicontazione di ${periodo()} del negozio ${g.nome}.
@@ -943,12 +982,17 @@ ${righeBrand(g)}
 Totale contratti: ${g.n}
 Totale compensi: ${eur(g.tot)}
 
-Nel file Excel trovi il dettaglio delle pratiche, con un foglio per ogni brand, che ti chiedo di verificare.
+Nel file Excel trovi il dettaglio delle pratiche, con un foglio per ogni brand, che ti chiedo di verificare.${haKo(g) ? "\nIn fondo a ogni foglio trovi anche le pratiche KO, non pagate, con il motivo." : ""}
 La fattura verrà emessa in questi giorni tenendo conto di questa produzione. Dovesse mancare qualcosa ti chiedo di segnalarmelo oggi altrimenti verrà inserito nella prossima rendicontazione.
 
 Grazie
 `;
-const testoWa = g =>
+const testoWa = g => soloKo(g) ?
+`Ciao!
+Ecco il riepilogo della rendicontazione di ${periodo()} per ${g.nome}:
+${righeKo(g)}
+Totale compensi: ${eur(0)}, le pratiche inserite risultano KO.
+Al tuo indirizzo mail trovi il file Excel con i motivi.` :
 `Ciao!
 Ecco il riepilogo della rendicontazione di ${periodo()} per ${g.nome}:
 ${righeBrand(g)}
@@ -985,7 +1029,7 @@ function disegna(){
   $("dealerList").innerHTML = perim.map(g => `<option value="${esc(g.nome)}">`).join("");
   $("dealerChips").innerHTML = [...scelta].sort().map(n => `<span class="chip">${esc(n)} <button type="button" data-n="${esc(n)}" aria-label="Togli ${esc(n)}">&times;</button></span>`).join("");
 
-  const righe = righeFiltrate(), gr = selezioneNegozi(), buoni = gr.filter(pagato), zero = gr.filter(g => !pagato(g));
+  const righe = righeFiltrate(), gr = selezioneNegozi(), buoni = gr.filter(daInviare), zero = gr.filter(g => !daInviare(g));
   $("statFiltered").textContent = righe.length.toLocaleString("it-IT");
   $("statTotal").textContent = eur(righe.reduce((a,p) => a+p.compenso, 0));
   $("statOk").textContent = righe.filter(p => p.ok).length.toLocaleString("it-IT");
@@ -998,10 +1042,10 @@ function disegna(){
     return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${altri.length ? `<div class="mini-note">Comprende: ${esc(altri.join(", "))}</div>` : ""}
       <div class="mini-note">${m ? esc(m) : '<span class="pill-missing">EMAIL MANCANTE</span>'}${inv ? ` <span class="pill-ok">Inviata il ${new Date(inv.quando).toLocaleDateString("it-IT")}</span>${Math.abs(inv.tot-g.tot)>.005 ? ' <span class="pill-missing">Importo cambiato dopo l\'invio</span>' : ""}` : ""}</div></td>
       <td class="num mono">${g.n}</td><td class="num mono"><strong>${eur(g.tot)}</strong></td>`
-      + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="num mono">${x ? `${eur(x.tot)} <span class="mini-note">(${x.n})</span>` : "—"}</td>`; }).join("")
+      + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="num mono">${x ? `${eur(x.tot)} <span class="mini-note">(${x.n})</span>` : nKo(g,b.id) ? `<span class="mini-note">${nKo(g,b.id)} KO</span>` : "—"}</td>`; }).join("")
       + `<td><button class="btn btn-sm btn-wa" data-a="wa">WhatsApp</button> <button class="btn btn-sm btn-outline-primary" data-a="xls">Excel</button> <button class="btn btn-sm btn-outline-success" data-a="mail">Mail</button></td></tr>`;
-  }).join("") || vuoto(7, pieno ? "Nessun negozio con compensi per questa selezione." : "Importa i file per vedere la dashboard.");
-  $("senza").textContent = zero.length ? `Senza compensi, non ricevono né file né mail (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
+  }).join("") || vuoto(7, pieno ? "Nessun negozio con pratiche OK o KO per questa selezione." : "Importa i file per vedere la dashboard.");
+  $("senza").textContent = zero.length ? `Senza pratiche OK o KO, non ricevono né file né mail (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
 
   $("theadRow").innerHTML = ["Dealer","AM","Brand", ...COLONNE.slice(1).map(c => c[0])].map(t => `<th>${t}</th>`).join("");
   $("tbody").innerHTML = righe.map(p => `<tr class="row-status-${statoDi(p.stato).replace(/ /g,"-")}"><td>${esc(p.negozio)}</td><td>${esc(p.am)}</td><td>${BRANDS.find(b => b.id===p.brand).nome}</td>`
@@ -1012,7 +1056,7 @@ function disegna(){
   $("btnClearDealers").disabled = !scelta.size; $("btnExportXlsx").disabled = !righe.length; $("btnBulkDownload").disabled = $("btnBulkSendMail").disabled = !buoni.length;
   $("btnBulkDownload").textContent = scelta.size ? `Scarica i negozi selezionati (${buoni.length})` : $("amFilter").value ? `Scarica tutti i negozi dell'AM (${buoni.length})` : `Scarica tutti i negozi (${buoni.length})`;
   $("btnBulkSendMail").textContent = scelta.size ? `📧 Invia mail ai negozi selezionati` : "📧 Invia mail a tutti i negozi";
-  const uno = singolo(); $("emailTo").disabled = $("btnSaveEmail").disabled = $("btnClearEmail").disabled = !uno; $("btnEmailDealer").disabled = !uno || !pagato(uno);
+  const uno = singolo(); $("emailTo").disabled = $("btnSaveEmail").disabled = $("btnClearEmail").disabled = !uno; $("btnEmailDealer").disabled = !uno || !daInviare(uno);
   $("emailTo").value = uno ? emailDi(uno) : "";
   if ($("viewEmails").classList.contains("active")) rubrica();
 }
@@ -1050,9 +1094,9 @@ async function apriInvio(lista){
   if (inCorso) return;
   await controllaServer();
   const mesi = new Set(Object.values(file).map(f => f.mese+f.anno)), mancanti = BRANDS.filter(b => !file[b.id]).map(b => b.nome);
-  anteprima = lista.map(g => ({ g, mail:emailDi(g), inv:giaInviata(g), ok:pagato(g) && !!emailDi(g) })).sort((a,b) => pagato(b.g)-pagato(a.g) || a.g.nome.localeCompare(b.g.nome,"it"));
+  anteprima = lista.map(g => ({ g, mail:emailDi(g), inv:giaInviata(g), ok:daInviare(g) && !!emailDi(g) })).sort((a,b) => daInviare(b.g)-daInviare(a.g) || a.g.nome.localeCompare(b.g.nome,"it"));
   anteprima.forEach(x => x.sel = x.ok && !x.inv);
-  const pag = anteprima.filter(x => pagato(x.g)), zero = anteprima.filter(x => !pagato(x.g)), altri = pag.filter(x => x.g.am !== MIO_AM);
+  const pag = anteprima.filter(x => daInviare(x.g)), zero = anteprima.filter(x => !daInviare(x.g)), altri = pag.filter(x => x.g.am !== MIO_AM);
   const doppie = {}; pag.filter(x => x.mail).forEach(x => (doppie[x.mail.toLowerCase()] = doppie[x.mail.toLowerCase()] || []).push(x.g.nome));
   const note = [];
   if (!serverOn) note.push('Il server è spento. Apri "AVVIA SERVER" e riprova. Se Chrome chiede di accedere ad app o servizi su questo dispositivo, premi Consenti.');
@@ -1060,14 +1104,14 @@ async function apriInvio(lista){
   if (mesi.size > 1) note.push("I file caricati sono di mesi diversi: l'invio è bloccato.");
   if (altri.length) note.push(`${altri.length} negozi sono di altri area manager.`);
   Object.entries(doppie).filter(([,n]) => n.length > 1).forEach(([m,n]) => note.push(`Stessa email (${m}) per più negozi: ${n.join(", ")}.`));
-  if (zero.length) note.push(`Senza compensi, non ricevono né file né mail (${zero.length}): ${zero.map(x => x.g.nome).join(", ")}`);
+  if (zero.length) note.push(`Senza pratiche OK o KO, non ricevono né file né mail (${zero.length}): ${zero.map(x => x.g.nome).join(", ")}`);
   bloccato = mesi.size > 1 || !serverOn;
   $("bpNote").innerHTML = note.map(t => `<div class="nota">${esc(t)}</div>`).join("");
-  $("bpStats").innerHTML = card("","Negozi totali",anteprima.length) + card("ok","Pronti",pag.filter(x=>x.mail).length) + card("ko","Senza email",pag.filter(x=>!x.mail).length) + card("ko","Senza compensi",zero.length)
+  $("bpStats").innerHTML = card("","Negozi totali",anteprima.length) + card("ok","Pronti",pag.filter(x=>x.mail).length) + card("ko","Senza email",pag.filter(x=>!x.mail).length) + card("ko","Senza pratiche",zero.length)
     + card("ok","Tot OK",pag.reduce((a,x)=>a+x.g.n,0)) + card("total","Tot fatturato OK",eur(pag.reduce((a,x)=>a+x.g.tot,0)));
   $("bpBody").innerHTML = anteprima.map((x,i) => `<tr data-i="${i}"${x.ok ? "" : ' class="row-warn"'}><td><input type="checkbox" class="form-check-input"${x.sel?" checked":""}${x.ok?"":" disabled"} aria-label="Invia a ${esc(x.g.nome)}"></td><td class="vai"><strong>${esc(x.g.nome)}</strong></td>
     <td>${x.mail ? esc(x.mail) : '<span class="pill-missing">MANCANTE</span>'}</td><td class="num mono">${x.g.n}</td><td class="num mono">${eur(x.g.tot)}</td>
-    <td>${!pagato(x.g) ? "Senza compensi" : !x.mail ? "Senza email" : x.inv ? `Già inviata il ${new Date(x.inv.quando).toLocaleDateString("it-IT")}` : '<span class="pill-ok">Pronto</span>'}</td></tr>`).join("");
+    <td>${!daInviare(x.g) ? "Senza pratiche" : !x.mail ? "Senza email" : x.inv ? `Già inviata il ${new Date(x.inv.quando).toLocaleDateString("it-IT")}` : '<span class="pill-ok">Pronto</span>'}</td></tr>`).join("");
   $("bulkTitle").textContent = `Anteprima invio massivo: ${periodo()}`; $("bulkHint").textContent = serverFrom ? `Mittente: ${serverFrom}` : "";
   $("stepPreview").hidden = false; $("stepSending").hidden = true; $("bulkSend").hidden = $("bulkTest").hidden = false; $("bulkTest").textContent = "Manda una prova a me"; $("bulkCancel").textContent = "Annulla"; $("bulkCancel").disabled = false;
   contaInvio(); $("bulkModal").classList.add("active");
@@ -1075,7 +1119,7 @@ async function apriInvio(lista){
 function contaInvio(){
   const n = anteprima.filter(x => x.sel).length;
   $("bpSel").textContent = n; $("bpOf").textContent = anteprima.filter(x => x.ok).length;
-  $("bulkSend").textContent = `📧 Invia ora (${n})`; $("bulkSend").disabled = bloccato || !n; $("bulkTest").disabled = bloccato || !serverFrom || !anteprima.some(x => pagato(x.g));
+  $("bulkSend").textContent = `📧 Invia ora (${n})`; $("bulkSend").disabled = bloccato || !n; $("bulkTest").disabled = bloccato || !serverFrom || !anteprima.some(x => daInviare(x.g));
 }
 async function invia(){
   const lista = anteprima.filter(x => x.sel && x.ok).map(x => x.g); if (!lista.length || inCorso || bloccato) return;
@@ -1106,7 +1150,7 @@ async function excelEMail(g){
 /* negozi salvati in passato che questo mese non sono nei file */
 function soloSalvati(){
   const ks = new Set(negozi.flatMap(g => [g.nome, ...g.nomi, ALIAS_EMAIL[g.nome]||""]).flatMap(n => [n, "p"+chiaveParole(n), "u"+chiaveUnita(n)]));
-  return Object.keys(emails).filter(n => mailOk(emails[n])).filter(n => { const x = n.replace(/^NAPPA IVAN - /,""); return !ks.has(n) && !ks.has("p"+chiaveParole(x)) && !ks.has("u"+chiaveUnita(x)); }).map(n => ({ nome:n, nomi:new Set([n]), am:"", salvato:true, tot:0 }));
+  return Object.keys(emails).filter(n => mailOk(emails[n])).filter(n => { const x = n.replace(/^NAPPA IVAN - /,""); return !ks.has(n) && !ks.has("p"+chiaveParole(x)) && !ks.has("u"+chiaveUnita(x)); }).map(n => ({ nome:n, nomi:new Set([n]), am:"", salvato:true, tot:0, ko:{} }));
 }
 function rubrica(){
   const am = $("edAmFilter").value, q = norm($("edSearch").value), miss = $("edOnlyMissing").checked;
@@ -1114,10 +1158,10 @@ function rubrica(){
   $("edTot").textContent = perim.length; $("edWith").textContent = perim.filter(emailDi).length; $("edMissing").textContent = perim.filter(g => !emailDi(g)).length; $("edSaved").textContent = Object.values(emails).filter(mailOk).length;
   const l = [...perim.sort(per), ...soloSalvati().sort(per)].filter(g => (!q || norm(g.nome).includes(q)) && (!miss || !emailDi(g))), opz = negozi.map(g => g.nome).sort((a,b)=>a.localeCompare(b,"it"));
   $("edBody").innerHTML = l.map(g => { const m = emailDi(g), s = !m && suggerita(g), uniti = Object.keys(unioni).filter(k => unioni[k]===g.nome);
-    return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${g.salvato ? "" : pagato(g) ? "" : '<div class="mini-note">Senza compensi questo mese</div>'}${uniti.map(u => `<div class="mini-note">Unito: ${esc(u)} <button class="btn btn-sm btn-link p-0" data-sep="${esc(u)}">Separa</button></div>`).join("")}</td><td>${esc(g.am) || "—"}</td>
+    return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${g.salvato ? "" : daInviare(g) ? "" : '<div class="mini-note">Senza pratiche questo mese</div>'}${uniti.map(u => `<div class="mini-note">Unito: ${esc(u)} <button class="btn btn-sm btn-link p-0" data-sep="${esc(u)}">Separa</button></div>`).join("")}</td><td>${esc(g.am) || "—"}</td>
       <td><input type="email" class="form-control form-control-sm em" style="min-width:230px" value="${esc(m)}" placeholder="Email del negozio" aria-label="Email ${esc(g.nome)}">${s ? `<div class="mini-note mt-1">Nel file Plenitude: ${esc(s)} <button class="btn btn-sm btn-link p-0" data-a="usa" data-m="${esc(s)}">Usa</button></div>` : ""}</td>
       <td>${m ? (g.salvato ? '<span class="pill-ok">SALVATA</span> <span class="mini-note">non nei file del mese</span>' : '<span class="pill-ok">OK</span>') : '<span class="pill-missing">MANCANTE</span>'}</td>
-      <td><button class="btn btn-sm btn-outline-primary" data-a="salva">Salva</button> <button class="btn btn-sm btn-outline-secondary" data-a="togli"${m?"":" disabled"}>Rimuovi</button>${pagato(g) ? ` <button class="btn btn-sm btn-tiffany" data-a="crea"${m?"":" disabled"}>Crea Excel + Apri Mail</button>` : ""}</td>
+      <td><button class="btn btn-sm btn-outline-primary" data-a="salva">Salva</button> <button class="btn btn-sm btn-outline-secondary" data-a="togli"${m?"":" disabled"}>Rimuovi</button>${daInviare(g) ? ` <button class="btn btn-sm btn-tiffany" data-a="crea"${m?"":" disabled"}>Crea Excel + Apri Mail</button>` : ""}</td>
       <td>${g.salvato ? "" : `<select class="form-select form-select-sm un" style="max-width:220px" aria-label="Unisci ${esc(g.nome)}"><option value="">–</option>${opz.filter(n => n!==g.nome).map(n => `<option>${esc(n)}</option>`).join("")}</select>`}</td></tr>`; }).join("") || vuoto(6,"Nessun negozio trovato.");
 }
 function salvaMail(g, v){
@@ -1163,11 +1207,11 @@ $("btnSaveEmail").onclick = () => { if (!$("emailTo").value.trim() || !salvaMail
 $("btnClearEmail").onclick = () => { salvaMail(singolo(), ""); disegna(); };
 $("btnEmailDealer").onclick = () => excelEMail(singolo());
 $("btnExportXlsx").onclick = async () => {
-  const g = { nome:singolo()?.nome || $("amFilter").value || "TUTTI", n:0, tot:0, brand:{} };
+  const g = { nome:singolo()?.nome || $("amFilter").value || "TUTTI", n:0, tot:0, brand:{}, ko:{} };
   for (const p of righeFiltrate()){ const b = g.brand[p.brand] = g.brand[p.brand] || { n:0, tot:0, righe:[] }; b.righe.push(p); if (p.ok){ b.n++; g.n++; b.tot += p.compenso; g.tot += p.compenso; } }
   scarica(await creaExcel(g), nomeFile(g).replace(/\.xlsx$/," (filtrato).xlsx"));
 };
-$("btnBulkDownload").onclick = async () => { for (const g of selezioneNegozi().filter(pagato)){ scarica(await creaExcel(g), nomeFile(g)); await new Promise(r=>setTimeout(r,300)); } };
+$("btnBulkDownload").onclick = async () => { for (const g of selezioneNegozi().filter(daInviare)){ scarica(await creaExcel(g), nomeFile(g)); await new Promise(r=>setTimeout(r,300)); } };
 $("btnBulkSendMail").onclick = () => apriInvio(selezioneNegozi());
 $("pivotBody").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return; const g = trova(e);
@@ -1180,7 +1224,7 @@ $("bpBody").onchange = e => { anteprima[e.target.closest("tr").dataset.i].sel = 
 const bpTutti = v => { anteprima.forEach(x => x.sel = v && x.ok); document.querySelectorAll("#bpBody input:not(:disabled)").forEach(x => x.checked = v); contaInvio(); };
 $("bpAll").onclick = () => bpTutti(true); $("bpNone").onclick = () => bpTutti(false);
 $("bulkSend").onclick = invia;
-$("bulkTest").onclick = async () => { const b = $("bulkTest"), x = anteprima.find(x => x.sel) || anteprima.find(x => pagato(x.g)); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(x.g, serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
+$("bulkTest").onclick = async () => { const b = $("bulkTest"), x = anteprima.find(x => x.sel) || anteprima.find(x => daInviare(x.g)); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(x.g, serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
 $("bulkCancel").onclick = $("bulkX").onclick = () => { if (inCorso){ ferma = true; $("bulkCancel").disabled = true; $("bulkCancel").textContent = "Mi fermo dopo questa…"; } else $("bulkModal").classList.remove("active"); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !inCorso) document.querySelectorAll(".modal-backdrop-custom.active").forEach(m => m.classList.remove("active")); });
 window.addEventListener("beforeunload", e => { if (inCorso) e.preventDefault(); });
