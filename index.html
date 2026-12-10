@@ -1,3182 +1,609 @@
 <!doctype html>
 <html lang="it">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Rendicontazione Contratti – v2.0</title>
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-
-  <style>
-    :root{
-      --tiffany:#0ABAB5;
-      --tiffany-dark:#078f8a;
-      --tiffany-darker:#056e6a;
-      --bg:#f4f7fa;
-      --card:#ffffff;
-      --text:#0f172a;
-      --muted:#64748b;
-      --border:#e2e8f0;
-      --border-strong:#cbd5e1;
-      --shadow: 0 6px 18px rgba(15,23,42,.06);
-      --shadow-lg: 0 16px 40px rgba(15,23,42,.10);
-      --ok:#0ea371;
-      --ok-bg:#e6f7f0;
-      --ko:#b91c1c;
-      --ko-bg:#fdecec;
-      --nf:#7c4a03;
-      --nf-bg:#fff4dc;
-      --opz:#5b21b6;
-      --nc:#475569;
-      --nc-bg:#eef2f6;
-      --il:#1d4ed8;
-      --il-bg:#e6eeff;
-      --alt:#9a3412;
-      --alt-bg:#ffeee4;
-      --opz-bg:#efe7fb;
-    }
-    html, body{ background:var(--bg); color:var(--text); font-size:14px; }
-
-    /* ===== TOP BAR ===== */
-    .topbar{
-      background: linear-gradient(120deg, var(--tiffany) 0%, var(--tiffany-dark) 100%);
-      color:#fff;
-      padding:16px 20px;
-      box-shadow: 0 4px 14px rgba(7,143,138,.25);
-      position: sticky; top:0; z-index:50;
-    }
-    .topbar h1{
-      font-size:19px; margin:0;
-      font-weight:800; letter-spacing:.2px;
-      display:flex; align-items:center; gap:10px;
-    }
-    .topbar h1::before{
-      content:"";
-      width:10px; height:10px; border-radius:50%;
-      background:#fff; box-shadow:0 0 0 4px rgba(255,255,255,.25);
-    }
-    .topbar .sub{ opacity:.92; font-size:12.5px; margin-top:3px; }
-    .top-actions{
-      margin-top:12px;
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      align-items:center;
-    }
-    .tabbtn{
-      border:1px solid rgba(255,255,255,.4);
-      background: rgba(255,255,255,.12);
-      color:#fff;
-      font-weight:700;
-      padding:8px 16px;
-      border-radius:999px;
-      cursor:pointer;
-      transition:.18s ease;
-      font-size:12.5px;
-    }
-    .tabbtn:hover{ background: rgba(255,255,255,.22); }
-    .tabbtn.active{
-      background:#fff;
-      color: var(--tiffany-darker);
-      border-color:#fff;
-      box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    }
-    .file-pill{
-      display:inline-flex; align-items:center; gap:8px;
-      padding:6px 12px;
-      border-radius:999px;
-      background: rgba(255,255,255,.18);
-      border:1px solid rgba(255,255,255,.28);
-      font-size:12px; font-weight:600;
-      color:#fff;
-    }
-    .file-pill .dot{
-      width:7px; height:7px; border-radius:50%;
-      background:#a7f3d0;
-    }
-    .file-pill.empty .dot{ background:#fde68a; }
-
-    /* ===== CARDS ===== */
-    .card{
-      border:1px solid var(--border);
-      border-radius:14px;
-      box-shadow: var(--shadow);
-      background: var(--card);
-    }
-    .card-head{
-      padding:14px 18px 6px;
-      display:flex; flex-wrap:wrap; gap:10px;
-      align-items:center; justify-content:space-between;
-    }
-    .card-body-tight{ padding:6px 18px 16px; }
-    .card-title{
-      font-weight:800; font-size:14.5px;
-      letter-spacing:.2px; color:var(--text);
-      display:flex; align-items:center; gap:8px;
-    }
-    .card-title .accent{
-      width:4px; height:18px; border-radius:3px;
-      background: var(--tiffany);
-    }
-    .hint{ color:var(--muted); font-size:12.5px; margin-top:2px; }
-    .section-title{
-      font-weight:700; font-size:12.5px;
-      letter-spacing:.3px; text-transform:uppercase;
-      color:var(--muted); margin-bottom:6px;
-    }
-    .mini-note{ font-size:12px; color:var(--muted); }
-    .divider{ height:1px; background:var(--border); margin:14px 0; }
-
-    /* ===== BUTTONS ===== */
-    .btn{ font-weight:600; }
-    .btn-tiffany{
-      background:var(--tiffany); border-color:var(--tiffany); color:#fff;
-      font-weight:700;
-    }
-    .btn-tiffany:hover{ background:var(--tiffany-dark); border-color:var(--tiffany-dark); color:#fff; }
-    .btn-wa{
-      font-weight:700;
-      border:1px solid #cfe9e8;
-      background:#f2fffe;
-      color: var(--tiffany-darker);
-    }
-    .btn-wa:hover{
-      background:#e7fffd;
-      border-color:#aee1de;
-      color: var(--tiffany-darker);
-    }
-
-    /* ===== FORM ===== */
-    .form-control, .form-select{
-      border-color: var(--border-strong);
-      font-size: 13.5px;
-    }
-    .form-control:focus, .form-select:focus{
-      border-color: var(--tiffany);
-      box-shadow: 0 0 0 .2rem rgba(10,186,181,.18);
-    }
-    .form-check-label{ font-weight:600; font-size:13px; }
-
-    /* ===== TABLE ===== */
-    .table-wrap{
-      max-height:64vh;
-      overflow:auto;
-      border-radius:12px;
-      border:1px solid var(--border);
-      background:#fff;
-    }
-    .table-wrap.pivot{ max-height:40vh; }
-    .table-wrap.emaildir{ max-height:62vh; }
-    .table{ margin-bottom:0; }
-    thead th{
-      position:sticky; top:0; z-index:2;
-      background: var(--tiffany) !important;
-      color:#fff !important;
-      border-color: rgba(255,255,255,.18) !important;
-      white-space: nowrap;
-      font-size:11.5px;
-      font-weight:700;
-      letter-spacing:.4px;
-      text-transform: uppercase;
-      padding:10px 12px !important;
-    }
-    tbody td{
-      white-space: nowrap;
-      font-size:12.5px;
-      vertical-align: middle;
-      padding:8px 12px !important;
-    }
-    .table-hover>tbody>tr:hover{ background: #f7fdfc; }
-    .table-striped>tbody>tr:nth-of-type(odd)>* { background-color: #fbfdfd; }
-    .num{ text-align:right; font-variant-numeric: tabular-nums; }
-    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
-
-    /* ===== CHIPS / PILLS ===== */
-    .chip{
-      display:inline-flex; align-items:center; gap:8px;
-      padding:6px 10px 6px 12px;
-      border-radius:999px;
-      border:1px solid var(--border-strong);
-      background:#fff;
-      font-weight:600;
-      font-size:12px;
-    }
-    .chip button{
-      border:none; background:transparent;
-      font-weight:900; line-height:1;
-      cursor:pointer; color: var(--muted);
-      padding:0 2px;
-    }
-    .chip button:hover{ color: var(--ko); }
-
-    .status-box{
-      border:1px solid var(--border);
-      border-radius:12px;
-      padding:10px 12px;
-      background:#fff;
-      display:flex; flex-wrap:wrap;
-      gap:10px 14px; align-items:center;
-    }
-    .status-box .form-check{
-      margin:0; padding-left:24px;
-    }
-    .status-tag{
-      display:inline-block;
-      padding:2px 7px;
-      border-radius:6px;
-      font-size:11px; font-weight:700;
-      letter-spacing:.3px;
-      margin-left:4px;
-    }
-    .status-tag.ok{ background:var(--ok-bg); color:var(--ok); }
-    .status-tag.ko{ background:var(--ko-bg); color:var(--ko); }
-    .status-tag.nf{ background:var(--nf-bg); color:var(--nf); }
-    .status-tag.nc{ background:var(--nc-bg); color:var(--nc); }
-    .status-tag.il{ background:var(--il-bg); color:var(--il); }
-    .status-tag.alt{ background:var(--alt-bg); color:var(--alt); }
-    .status-tag.opz{ background:var(--opz-bg); color:var(--opz); }
-
-    .stat-card{
-      border:1px solid var(--border);
-      border-radius:12px;
-      padding:10px 14px;
-      background:#fff;
-      min-width: 140px;
-    }
-    .stat-card .label{
-      font-size:11px; font-weight:700;
-      letter-spacing:.4px; text-transform:uppercase;
-      color:var(--muted);
-    }
-    .stat-card .value{
-      font-size:18px; font-weight:800;
-      font-variant-numeric: tabular-nums;
-      color:var(--text); margin-top:2px;
-    }
-    .stat-card.ok .value{ color: var(--ok); }
-    .stat-card.opz .value{ color: var(--opz); }
-    .stat-card.total .value{ color: var(--tiffany-darker); }
-
-    .pill-ok{
-      display:inline-flex; align-items:center; gap:6px;
-      padding:3px 9px;
-      border-radius:999px;
-      border:1px solid #bfecea;
-      background:var(--ok-bg);
-      color:var(--ok);
-      font-weight:700;
-      font-size:11.5px;
-    }
-    .pill-missing{
-      display:inline-flex; align-items:center; gap:6px;
-      padding:3px 9px;
-      border-radius:999px;
-      border:1px solid #f3d7d7;
-      background:var(--ko-bg);
-      color:var(--ko);
-      font-weight:700;
-      font-size:11.5px;
-    }
-
-    .row-status-OK td:first-child{ box-shadow: inset 3px 0 0 var(--ok); }
-    .row-status-KO td:first-child{ box-shadow: inset 3px 0 0 var(--ko); }
-    .row-status-NON.FIRMATO td:first-child{ box-shadow: inset 3px 0 0 var(--nf); }
-    .row-status-NON.CONTEGGIATO td:first-child{ box-shadow: inset 3px 0 0 var(--nc); }
-    .row-status-IN.LAVORAZIONE td:first-child{ box-shadow: inset 3px 0 0 var(--il); }
-    .row-status-OPZIONI td:first-child{ box-shadow: inset 3px 0 0 var(--opz); }
-
-    .view{ display:none; }
-    .view.active{ display:block; }
-
-    /* ===== MODALE BULK SEND ===== */
-    .modal-backdrop-custom{
-      position:fixed; inset:0;
-      background: rgba(15,23,42,.55);
-      backdrop-filter: blur(2px);
-      z-index:100;
-      display:none;
-      align-items:center; justify-content:center;
-      padding: 24px;
-    }
-    .modal-backdrop-custom.active{ display:flex; }
-    .modal-card{
-      background:#fff;
-      border-radius:16px;
-      width: 100%;
-      max-width: 980px;
-      max-height: 90vh;
-      display:flex; flex-direction:column;
-      box-shadow: var(--shadow-lg);
-      overflow:hidden;
-    }
-    .modal-head{
-      padding:16px 20px;
-      border-bottom:1px solid var(--border);
-      display:flex; align-items:center; justify-content:space-between;
-      background: linear-gradient(120deg, var(--tiffany), var(--tiffany-dark));
-      color:#fff;
-    }
-    .modal-head .title{ font-weight:800; font-size:16px; }
-    .modal-head .close{
-      background:transparent; border:none; color:#fff;
-      font-size:22px; font-weight:900; cursor:pointer;
-      line-height:1; padding:0 4px;
-    }
-    .modal-body{ padding:14px 18px; overflow:auto; }
-    .modal-foot{
-      padding:12px 18px;
-      border-top:1px solid var(--border);
-      display:flex; flex-wrap:wrap; gap:10px;
-      align-items:center; justify-content:space-between;
-      background:#fafbfc;
-    }
-
-    .preview-table{ font-size:12.5px; }
-    .preview-table th{
-      background:#f1f5f9 !important;
-      color:#334155 !important;
-      text-transform: uppercase;
-      font-size:11px;
-      letter-spacing:.4px;
-    }
-    .row-warn{ background:#fff4dc !important; }
-    .row-warn td{ background:#fff4dc !important; }
-
-    .log-box{
-      max-height: 340px;
-      overflow:auto;
-      background:#0b1220;
-      color:#cbd5e1;
-      border-radius:10px;
-      padding:10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size:12px;
-      line-height:1.6;
-    }
-    .log-line.ok{ color:#86efac; }
-    .log-line.err{ color:#fca5a5; }
-    .log-line.warn{ color:#fcd34d; }
-    .log-line.info{ color:#93c5fd; }
-
-    .progress-bar-wrap{
-      height:8px; background:#e2e8f0; border-radius:6px; overflow:hidden;
-    }
-    .progress-bar-fill{
-      height:100%; width:0;
-      background: linear-gradient(90deg, var(--tiffany), var(--tiffany-dark));
-      transition: width .25s ease;
-    }
-
-    #serverStatus.online{ color: var(--ok) !important; border-color:#bfecea !important; background:var(--ok-bg) !important; }
-    #serverStatus.online .dot{ background:var(--ok); }
-    #serverStatus.offline{ color: var(--ko) !important; border-color:#f3d7d7 !important; background:var(--ko-bg) !important; }
-    #serverStatus.offline .dot{ background:var(--ko); }
-
-    @media (max-width: 768px){
-      .topbar{ padding:12px 14px; }
-      .topbar h1{ font-size:17px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rendicontazione negozi</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --ink:#14202b; --muted:#5d6b78; --line:#dde4ea; --bg:#f3f6f8; --card:#fff;
+  --main:#0b6e6a; --main-d:#075552; --ok:#0b7a4b; --ok-bg:#e5f5ed; --ko:#a92222; --ko-bg:#fdeeee; --warn:#7a4b00; --warn-bg:#fff4dc;
+  --plenitude:#1f7a3d; --sorgenia:#1c4fa0; --alperia:#b3261e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{background:var(--main);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:19px;margin:0}
+header nav{display:flex;gap:6px}
+header nav button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+header nav button[aria-selected=true]{background:#fff;color:var(--main-d)}
+#server{margin-left:auto;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.2)}
+#server::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5b5b5;margin-right:7px}
+#server.on::before{background:#8ff0c0}
+main{max-width:1320px;margin:0 auto;padding:18px 20px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-weight:600;border:1px solid #c3ced8;background:#fff;color:var(--ink);border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){background:#eef3f6}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--main);border-color:var(--main);color:#fff}
+.btn.pri:hover:not(:disabled){background:var(--main-d)}
+.btn.sm{padding:5px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid #7cc8c4;outline-offset:1px}
+input[type=text],input[type=search],input[type=email],select{font:inherit;border:1px solid #c3ced8;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);min-width:0}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--main)}
+.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.file{border:1px solid var(--line);border-left:5px solid var(--b);border-radius:10px;padding:11px 13px;min-height:84px;min-width:0;overflow-wrap:anywhere}
+.file strong{color:var(--b);font-size:15px}
+.file .num{font-size:17px;font-weight:700}
+.file .err{color:var(--ko);font-weight:600}
+.drop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:2px dashed #b9c6d0;border-radius:10px;padding:14px}
+.drop.over{border-color:var(--main);background:#eaf6f5}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar .sp{flex:1}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:68vh}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 11px;text-align:left;border-bottom:1px solid #e9eef2;vertical-align:middle}
+thead th{position:sticky;top:0;background:#e8eef1;font-size:12.5px;z-index:1;white-space:nowrap}
+tfoot td{position:sticky;bottom:0;background:#f3f6f8;font-weight:700;border-top:2px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:12px}
+tr:hover tbody td{background:#f9fbfc}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.tag.ok{background:var(--ok-bg);color:var(--ok)} .tag.ko{background:var(--ko-bg);color:var(--ko)} .tag.wa{background:var(--warn-bg);color:var(--warn)}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+dialog{border:0;border-radius:14px;padding:0;width:min(900px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(10,25,40,.35)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(15,30,45,.5)}
+dialog .h{padding:15px 18px;border-bottom:1px solid var(--line)} dialog .b{padding:15px 18px;overflow:auto;flex:1} dialog .f{padding:13px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end}
+.note{border-radius:9px;padding:9px 12px;margin-bottom:10px;font-size:13.5px}
+.note summary{cursor:pointer;font-weight:600}
+.note.wa{background:var(--warn-bg);color:var(--warn)} .note.ko{background:var(--ko-bg);color:var(--ko)}
+progress{width:100%;height:12px;accent-color:var(--main)}
+#log{font:12.5px/1.6 ui-monospace,Menlo,monospace;margin-top:10px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+#log .ok{color:var(--ok)} #log .ko{color:var(--ko)}
+[hidden]{display:none!important}
+@media(max-width:820px){.files{grid-template-columns:1fr} main{padding:14px 12px 50px} #server{margin-left:0}}
+</style>
 </head>
-
 <body>
-  <div class="topbar">
-    <div class="container-fluid">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div>
-          <h1>Rendicontazione Contratti</h1>
-          <div class="sub">Import Excel · Dashboard · Export · Email negozi · Rubrica</div>
-        </div>
-        <div id="fileLabelTopWrap" class="file-pill empty">
-          <span class="dot"></span>
-          <span>File: <span id="fileLabelTop" class="mono">nessuno</span></span>
-        </div>
-      </div>
+<header>
+  <h1>Rendicontazione negozi</h1>
+  <nav role="tablist">
+    <button role="tab" id="tabMain" aria-selected="true">Rendicontazione</button>
+    <button role="tab" id="tabRub" aria-selected="false">Rubrica email</button>
+  </nav>
+  <span id="server">Invio mail: spento</span>
+</header>
 
-      <div class="top-actions">
-        <button id="tabMain" class="tabbtn active" type="button">Rendicontazione</button>
-        <button id="tabEmails" class="tabbtn" type="button">Rubrica Email Negozi</button>
-      </div>
+<main>
+<section id="vMain">
+  <div class="card">
+    <h2>File del mese</h2>
+    <div class="drop" id="drop">
+      <label class="btn pri">Scegli i file Excel<input id="files" type="file" accept=".xlsx,.xls" multiple style="position:absolute;width:1px;height:1px;opacity:0"></label>
+      <span class="muted">Anche tutti e tre insieme, oppure trascinali qui. Il brand viene riconosciuto dal contenuto.</span>
+      <span style="flex:1"></span>
+      <label class="muted">Mese <select id="mese"></select></label>
+      <label class="muted">Anno <input id="anno" type="text" inputmode="numeric" maxlength="4" style="width:70px"></label>
+      <button class="btn" id="reset">Svuota</button>
     </div>
+    <div class="files" id="fileCards"></div>
   </div>
 
-  <div class="container-fluid py-3">
-    <!-- VIEW: MAIN -->
-    <div id="viewMain" class="view active">
-      <div class="row g-3">
-
-        <!-- 1. IMPORT + AM/NEGOZI + STATO -->
-        <div class="col-12">
-          <div class="card">
-
-            <div class="card-head">
-              <div>
-                <div class="card-title"><span class="accent"></span>Import & Filtri</div>
-                <div class="hint">Seleziona il file mensile. Vengono letti da soli il foglio contratti (<strong>DB CONTRATTI</strong> o <strong>DB Acea</strong>) e, se c'è, il foglio <strong>DB OPZIONI ACEA</strong>.</div>
-              </div>
-              <div class="d-flex flex-wrap gap-2 align-items-center">
-                <input id="fileInput" type="file" class="form-control" accept=".xlsx,.xls" style="max-width:300px;">
-                <button id="btnReset" class="btn btn-outline-danger">Reset</button>
-              </div>
-            </div>
-
-            <div class="card-body-tight">
-              <div class="row g-3">
-                <div class="col-12 col-lg-3">
-                  <div class="section-title">AM</div>
-                  <select id="amFilter" class="form-select" disabled>
-                    <option value="">Tutti</option>
-                  </select>
-                  <div class="mini-note mt-1">Filtra negozi per Area Manager.</div>
-                </div>
-
-                <div class="col-12 col-lg-6">
-                  <div class="section-title">Negozi</div>
-                  <div class="d-flex gap-2 flex-wrap">
-                    <button id="btnShowSelected" class="btn btn-tiffany" disabled>📋 Visualizza selezionati</button>
-                    <div class="flex-grow-1" style="min-width:180px;">
-                      <input id="dealerSearch" class="form-control" placeholder="Oppure scrivi un negozio e Aggiungi…" list="dealerList" disabled>
-                      <datalist id="dealerList"></datalist>
-                    </div>
-                    <button id="btnAddDealer" class="btn btn-outline-primary" disabled>Aggiungi</button>
-                    <button id="btnClearDealers" class="btn btn-outline-secondary" disabled>Svuota</button>
-                  </div>
-                  <div id="dealerChips" class="d-flex flex-wrap gap-2 mt-2"></div>
-                  <div class="mini-note mt-1">Click "Visualizza selezionati" per scegliere visivamente. Se non selezioni nulla vedi tutti i negozi dell'AM.</div>
-                </div>
-
-                <div class="col-12 col-lg-3">
-                  <div class="section-title">Stato (tabella + export)</div>
-                  <div class="status-box">
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stOK" disabled checked>
-                      <label class="form-check-label" for="stOK">OK <span class="status-tag ok">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stOPZ" disabled checked>
-                      <label class="form-check-label" for="stOPZ">OPZIONI <span class="status-tag opz">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stKO" disabled checked>
-                      <label class="form-check-label" for="stKO">KO <span class="status-tag ko">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stNF" disabled checked>
-                      <label class="form-check-label" for="stNF">NON FIRMATO <span class="status-tag nf">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stNC" disabled>
-                      <label class="form-check-label" for="stNC">NON CONTEGGIATO <span class="status-tag nc">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stIL" disabled>
-                      <label class="form-check-label" for="stIL">IN LAVORAZIONE <span class="status-tag il">●</span></label>
-                    </div>
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="stALT" disabled>
-                      <label class="form-check-label" for="stALT">ALTRI STATI <span class="status-tag alt">●</span></label>
-                    </div>
-                  </div>
-                  <div class="mini-note mt-1">La Dashboard è sempre calcolata su <strong>OK</strong> e <strong>OPZIONI</strong>.</div>
-                </div>
-              </div>
-
-              <div class="divider"></div>
-
-              <!-- STATS -->
-              <div class="d-flex flex-wrap gap-2 mb-3">
-                <div class="stat-card">
-                  <div class="label">Righe filtrate</div>
-                  <div class="value" id="statFiltered">0</div>
-                </div>
-                <div class="stat-card total">
-                  <div class="label">Totale compensi (filtro)</div>
-                  <div class="value" id="statTotal">€ 0,00</div>
-                </div>
-                <div class="stat-card ok">
-                  <div class="label">Pratiche OK</div>
-                  <div class="value" id="statOk">0</div>
-                </div>
-                <div class="stat-card opz">
-                  <div class="label">Opzioni</div>
-                  <div class="value" id="statOpz">0</div>
-                </div>
-              </div>
-
-              <!-- EMAIL NEGOZIO + AZIONI -->
-              <div class="row g-3 align-items-start">
-                <div class="col-12 col-lg-6">
-                  <div class="section-title">Email destinatario (per negozio singolo)</div>
-                  <div class="d-flex flex-wrap gap-2">
-                    <input id="emailTo" type="email" class="form-control" placeholder="es: amministrazione@dealer.it" disabled style="min-width:240px; flex:1;">
-                    <button id="btnSaveEmail" class="btn btn-outline-primary" disabled>Salva</button>
-                    <button id="btnClearEmail" class="btn btn-outline-secondary" disabled>Rimuovi</button>
-                  </div>
-                  <div class="mini-note mt-1">Attivo solo quando hai selezionato <strong>1 solo negozio</strong>. Per la gestione completa apri "Rubrica Email Negozi".</div>
-                </div>
-
-                <div class="col-12 col-lg-6">
-                  <div class="section-title">Azioni</div>
-                  <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                    <button id="btnExportXlsx" class="btn btn-outline-primary" disabled>Scarica Excel (filtrato)</button>
-                    <button id="btnEmailDealer" class="btn btn-tiffany" disabled>Crea Excel + Apri Mail (singolo)</button>
-                    <button id="btnBulkDownload" class="btn btn-outline-dark" disabled>Scarica tutti i negozi dell'AM</button>
-                  </div>
-                  <div class="d-flex flex-wrap gap-2 justify-content-lg-end mt-2">
-                    <span id="serverStatus" class="file-pill empty" style="background:#fff; border:1px solid var(--border-strong); color:var(--muted);">
-                      <span class="dot"></span>
-                      <span>Server: <span id="serverStatusTxt">offline</span></span>
-                    </span>
-                    <button id="btnBulkSendMail" class="btn btn-success" disabled>📧 Invia mail a tutti i negozi</button>
-                  </div>
-                  <div class="mini-note mt-2 text-lg-end">
-                    L'invio massivo richiede il server locale attivo (vedi <span class="mono">server/README.md</span>).
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- 2. DASHBOARD PIVOT -->
-        <div class="col-12">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title"><span class="accent"></span>Dashboard per negozio</div>
-                <div class="hint">Conteggio e fatturato di <strong>OK</strong> e <strong>OPZIONI</strong>, rispettando AM e selezione negozi.</div>
-              </div>
-              <div class="d-flex flex-wrap gap-2 align-items-center">
-                <div class="stat-card ok" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Tot OK</div>
-                  <div class="value" id="pivotTotalOk" style="font-size:14px;">0</div>
-                </div>
-                <div class="stat-card opz" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Tot Opzioni</div>
-                  <div class="value" id="pivotTotalOpz" style="font-size:14px;">0</div>
-                </div>
-                <div class="stat-card total" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Fatturato OK</div>
-                  <div class="value" id="pivotTotalFatt" style="font-size:14px;">€ 0,00</div>
-                </div>
-                <div class="stat-card opz" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Importo Opzioni</div>
-                  <div class="value" id="pivotTotalOpzAmt" style="font-size:14px;">€ 0,00</div>
-                </div>
-                <span class="mini-note ms-2">Mese: <span id="pivotMonth" class="mono">—</span></span>
-              </div>
-            </div>
-
-            <div class="card-body-tight">
-              <div class="table-wrap pivot">
-                <table class="table table-sm table-hover table-striped align-middle">
-                  <thead>
-                    <tr>
-                      <th>Dealer</th>
-                      <th class="num">Pratiche OK</th>
-                      <th class="num">Fatturato OK</th>
-                      <th class="num">Opzioni</th>
-                      <th class="num">Importo opzioni</th>
-                      <th style="min-width:160px;">WhatsApp</th>
-                    </tr>
-                  </thead>
-                  <tbody id="pivotBody"></tbody>
-                </table>
-              </div>
-              <div class="mini-note mt-2">
-                Il tasto WhatsApp invia un messaggio precompilato con mese, OK, fatturato e (se presenti) opzioni.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. TABELLA DETTAGLIO -->
-        <div class="col-12">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title"><span class="accent"></span>Tabella dettaglio</div>
-                <div class="hint">Tutte le righe filtrate. La colonna Compenso mostra il valore corretto.</div>
-              </div>
-              <div class="mini-note">File: <span id="fileLabel" class="mono">—</span></div>
-            </div>
-
-            <div class="card-body-tight">
-              <div class="table-wrap">
-                <table class="table table-sm table-hover table-striped align-middle">
-                  <thead><tr id="theadRow"></tr></thead>
-                  <tbody id="tbody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
+  <div class="card">
+    <div class="bar">
+      <select id="fAm" aria-label="Area manager"><option value="">Tutti gli AM</option></select>
+      <input id="fTxt" type="search" placeholder="Cerca negozio" aria-label="Cerca negozio">
+      <span class="sp"></span>
+      <button class="btn" id="bPdf" disabled>Scarica PDF</button>
+      <button class="btn pri" id="bMail" disabled>Invia mail</button>
     </div>
-
-    <!-- VIEW: EMAIL DIRECTORY -->
-    <div id="viewEmails" class="view">
-      <div class="row g-3">
-        <div class="col-12">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <div class="card-title"><span class="accent"></span>Rubrica Email Negozi</div>
-                <div class="hint">
-                  Gestisci le email per <strong>tutti i negozi</strong>. I dati vengono salvati in <span class="mono">localStorage</span>.
-                </div>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <div class="stat-card" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Negozi</div>
-                  <div class="value" id="edTot" style="font-size:14px;">0</div>
-                </div>
-                <div class="stat-card ok" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Con email</div>
-                  <div class="value" id="edWith" style="font-size:14px;">0</div>
-                </div>
-                <div class="stat-card" style="padding:6px 10px; min-width:auto;">
-                  <div class="label">Mancanti</div>
-                  <div class="value" id="edMissing" style="font-size:14px; color:var(--ko);">0</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card-body-tight">
-              <div class="row g-2 align-items-end">
-                <div class="col-12 col-lg-3">
-                  <div class="section-title">AM (perimetro)</div>
-                  <select id="edAmFilter" class="form-select" disabled>
-                    <option value="">Tutti</option>
-                  </select>
-                </div>
-                <div class="col-12 col-lg-5">
-                  <div class="section-title">Ricerca negozio</div>
-                  <input id="edSearch" class="form-control" placeholder="Cerca per nome negozio…" disabled>
-                </div>
-                <div class="col-12 col-lg-2">
-                  <div class="section-title">Mostra</div>
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="edOnlyMissing" disabled>
-                    <label class="form-check-label" for="edOnlyMissing">Solo mancanti</label>
-                  </div>
-                </div>
-                <div class="col-12 col-lg-2 d-grid">
-                  <button id="edReload" class="btn btn-outline-secondary" disabled>Aggiorna</button>
-                </div>
-              </div>
-
-              <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
-                <span class="section-title m-0">Backup rubrica:</span>
-                <button id="edExport" class="btn btn-sm btn-outline-primary">⬇ Esporta JSON</button>
-                <button id="edImport" class="btn btn-sm btn-outline-success">⬆ Importa JSON</button>
-                <input id="edImportFile" type="file" accept=".json,application/json" style="display:none;">
-                <span class="mini-note ms-2">Esporta da un browser/dominio e importa nell'altro (es. da Vercel → file locale).</span>
-              </div>
-
-              <div class="divider"></div>
-
-              <div class="table-wrap emaildir">
-                <table class="table table-sm table-hover table-striped align-middle">
-                  <thead>
-                    <tr>
-                      <th>Dealer</th>
-                      <th>AM</th>
-                      <th>Email</th>
-                      <th>Stato</th>
-                      <th style="min-width:260px;">Azioni</th>
-                    </tr>
-                  </thead>
-                  <tbody id="edBody"></tbody>
-                </table>
-              </div>
-
-              <div class="mini-note mt-2">
-                "Crea Excel + Apri Mail" usa <span class="mono">mailto:</span> (non allega automaticamente). Il file viene scaricato, poi lo alleghi alla mail.
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
+    <div class="tw">
+      <table>
+        <thead><tr>
+          <th style="width:40px"><input type="checkbox" id="all" aria-label="Seleziona tutti"></th>
+          <th>Negozio</th><th>AM</th><th class="n">Plenitude</th><th class="n">Sorgenia</th><th class="n">Alperia</th><th class="n">Totale</th><th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot id="foot"></tfoot>
+      </table>
     </div>
+    <p class="muted" id="senza" style="margin:10px 0 0"></p>
   </div>
+</section>
 
-  <!-- MODALE SELEZIONE NEGOZI -->
-  <div id="dealerModal" class="modal-backdrop-custom">
-    <div class="modal-card" style="max-width:720px;">
-      <div class="modal-head">
-        <div class="title">Selezione negozi</div>
-        <button class="close" id="dealerModalClose" type="button">&times;</button>
-      </div>
-
-      <div class="modal-body">
-        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-          <input id="dmSearch" class="form-control" placeholder="Cerca…" style="max-width:260px;">
-          <button id="dmAll" class="btn btn-sm btn-outline-secondary" type="button">Seleziona tutti</button>
-          <button id="dmNone" class="btn btn-sm btn-outline-secondary" type="button">Deseleziona tutti</button>
-          <button id="dmInvert" class="btn btn-sm btn-outline-secondary" type="button">Inverti</button>
-          <span class="mini-note ms-auto"><strong>Selezionati: <span id="dmCount">0</span> / <span id="dmTot">0</span></strong></span>
-        </div>
-
-        <div class="mini-note mb-2">
-          Toglie la spunta dai negozi che <strong>non</strong> vuoi includere. Quelli spuntati verranno usati per tabella, dashboard e invio massivo.
-        </div>
-
-        <div class="table-wrap" style="max-height:55vh;">
-          <table class="table table-sm table-striped align-middle preview-table">
-            <thead>
-              <tr>
-                <th style="width:36px;">
-                  <input type="checkbox" id="dmMaster" class="form-check-input" checked>
-                </th>
-                <th>Dealer</th>
-                <th>AM</th>
-                <th>Email</th>
-              </tr>
-            </thead>
-            <tbody id="dmBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="modal-foot">
-        <div class="mini-note">AM corrente: <strong id="dmAmLabel">Tutti</strong></div>
-        <div class="d-flex gap-2">
-          <button id="dmCancel" class="btn btn-outline-secondary" type="button">Annulla</button>
-          <button id="dmConfirm" class="btn btn-tiffany" type="button">Conferma selezione</button>
-        </div>
-      </div>
+<section id="vRub" hidden>
+  <div class="card">
+    <div class="bar">
+      <input id="rTxt" type="search" placeholder="Cerca negozio" aria-label="Cerca in rubrica">
+      <label><input type="checkbox" id="rMiss"> Solo senza email</label>
+      <span class="sp"></span>
+      <button class="btn" id="rExp">Esporta</button>
+      <label class="btn">Importa<input id="rImp" type="file" accept=".json" style="position:absolute;width:1px;height:1px;opacity:0"></label>
     </div>
+    <div class="tw"><table>
+      <thead><tr><th>Negozio</th><th>AM</th><th>Email</th><th>Unisci a</th></tr></thead>
+      <tbody id="rRows"></tbody>
+    </table></div>
+    <p class="muted" style="margin:10px 0 0">Le email si salvano da sole in questo browser. "Unisci a" serve quando lo stesso negozio ha nomi diversi nei file dei brand.</p>
   </div>
+</section>
+</main>
 
-  <!-- MODALE INVIO MASSIVO -->
-  <div id="bulkModal" class="modal-backdrop-custom">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div class="title" id="bulkModalTitle">Anteprima invio massivo</div>
-        <button class="close" id="bulkModalClose" type="button">&times;</button>
-      </div>
-
-      <div class="modal-body">
-        <!-- STEP: PREVIEW -->
-        <div id="bulkStepPreview">
-          <div class="d-flex flex-wrap gap-2 mb-2">
-            <div class="stat-card" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Negozi totali</div>
-              <div class="value" id="bpTot" style="font-size:14px;">0</div>
-            </div>
-            <div class="stat-card ok" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Pronti</div>
-              <div class="value" id="bpReady" style="font-size:14px;">0</div>
-            </div>
-            <div class="stat-card" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Senza email</div>
-              <div class="value" id="bpNoMail" style="font-size:14px; color:var(--ko);">0</div>
-            </div>
-            <div class="stat-card" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Senza compensi</div>
-              <div class="value" id="bpNoComp" style="font-size:14px; color:var(--ko);">0</div>
-            </div>
-            <div class="stat-card opz" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Tot OK</div>
-              <div class="value" id="bpOk" style="font-size:14px;">0</div>
-            </div>
-            <div class="stat-card total" style="padding:6px 10px; min-width:auto;">
-              <div class="label">Tot fatturato OK</div>
-              <div class="value" id="bpTotal" style="font-size:14px;">€ 0,00</div>
-            </div>
-          </div>
-
-          <div id="bpNoCompList" class="mini-note mb-2 p-2" style="display:none; border:1px solid #f3d7d7; background:var(--ko-bg); border-radius:10px; color:var(--ko);"></div>
-
-          <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-            <div class="mini-note flex-grow-1">
-              Spunta i negozi a cui vuoi inviare. I negozi senza email o senza compensi sono <strong>esclusi automaticamente</strong>.
-            </div>
-            <button id="bpSelectAll" class="btn btn-sm btn-outline-secondary" type="button">Seleziona tutti</button>
-            <button id="bpSelectNone" class="btn btn-sm btn-outline-secondary" type="button">Deseleziona tutti</button>
-          </div>
-
-          <div class="table-wrap" style="max-height:50vh;">
-            <table class="table table-sm table-striped align-middle preview-table">
-              <thead>
-                <tr>
-                  <th style="width:36px;">
-                    <input type="checkbox" id="bpMasterCheck" class="form-check-input" checked title="Seleziona/deseleziona tutti">
-                  </th>
-                  <th>Dealer</th>
-                  <th>Email</th>
-                  <th class="num">OK</th>
-                  <th class="num">Fatt. OK</th>
-                  <th class="num">Opzioni</th>
-                  <th class="num">Imp. Opz.</th>
-                  <th>Stato</th>
-                </tr>
-              </thead>
-              <tbody id="bpBody"></tbody>
-            </table>
-          </div>
-          <div class="mini-note mt-2">
-            <strong>Selezionati: <span id="bpSelected">0</span> / <span id="bpSelectedOf">0</span></strong>
-          </div>
-        </div>
-
-        <!-- STEP: SENDING / LOG -->
-        <div id="bulkStepSending" style="display:none;">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <div>
-              <strong id="sendStatusLabel">Invio in corso…</strong>
-              <span class="mini-note ms-2"><span id="sendProgressTxt">0 / 0</span></span>
-            </div>
-            <div class="d-flex gap-2">
-              <span class="pill-ok">✅ <span id="sendOkCount">0</span></span>
-              <span class="pill-missing">❌ <span id="sendErrCount">0</span></span>
-            </div>
-          </div>
-          <div class="progress-bar-wrap mb-3">
-            <div class="progress-bar-fill" id="sendProgressBar"></div>
-          </div>
-          <div class="log-box" id="sendLog"></div>
-        </div>
-      </div>
-
-      <div class="modal-foot">
-        <div class="mini-note" id="bulkFootHint">Controlla l'elenco. Quando sei pronto, clicca "Invia ora".</div>
-        <div class="d-flex gap-2">
-          <button id="bulkBtnCancel" class="btn btn-outline-secondary" type="button">Annulla</button>
-          <button id="bulkBtnSend" class="btn btn-tiffany" type="button">📧 Invia ora</button>
-          <button id="bulkBtnClose" class="btn btn-success" type="button" style="display:none;">Chiudi</button>
-        </div>
-      </div>
-    </div>
+<dialog id="dlg">
+  <div class="h"><h2 style="margin:0" id="dTitle">Invio mail</h2></div>
+  <div class="b" id="dBody"></div>
+  <div class="f">
+    <button class="btn" id="dClose">Annulla</button>
+    <button class="btn" id="dTest">Manda una prova a me</button>
+    <button class="btn pri" id="dGo">Invia</button>
   </div>
+</dialog>
 
 <script>
-/* =========================
-   CONFIG
-   ========================= */
-const BRAND_LABEL = "Acea";
-
-const DESIRED_COLUMNS = [
-  "DEALER","AM","STATO","Runner","Nome opportunità","Stato PDC","Causale annullamento",
-  "Data creazione","Data firma","Tipo cliente","Partita IVA","Codice Fiscale",
-  "Ragione Sociale","Nome Cliente","Cognome Cliente","Billing Profile: Modalità di Pagamento",
-  "Categoria d'uso","Service Point Code","Prestazione","Indirizzo","Nome Prodotto",
-  "Tipo Integration Case","Stato e Causale Annullamento","Causale Ebdm","Causale Annullamento","Compenso"
+"use strict";
+/* ============ CONFIGURAZIONE ============ */
+const SERVER = "http://localhost:5170";
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const BRANDS = [
+  { id:"plenitude", nome:"Plenitude", rgb:[31,122,61] },
+  { id:"sorgenia",  nome:"Sorgenia",  rgb:[28,79,160] },
+  { id:"alperia",   nome:"Alperia",   rgb:[179,38,30] }
 ];
-
-const LS_EMAIL_MAP = "rendicontazione_dealerEmailMap_v1";
-
-/* Backend locale per invio massivo */
-const SERVER_URL = "http://localhost:5170";
-
-/* =========================
-   ALIAS COLONNE
-   ========================= */
-const COLUMN_ALIASES = {
-  "DEALER": ["DEALER"],
-  "AM": ["AM"],
-  "STATO": ["STATO INSERITO", "STATO", "STATO PAGAMENTO"],
-  "Runner": ["Runner", "RUNNER", "Runner Name", "Nome Runner"],
-  "Listino": ["listino", "LISTINO", "Listino"],
-  "Nome opportunità": ["Nome opportunità"],
-  "Stato PDC": ["Stato PDC"],
-  "Causale annullamento": ["Causale annullamento", "Causale Annullamento2"],
-  "Data creazione": ["Data creazione", "Data Acquisizione"],
-  "Data firma": ["Data firma"],
-  "Tipo cliente": ["Tipo cliente"],
-  "Partita IVA": ["Partita IVA"],
-  "Codice Fiscale": ["Codice Fiscale Cliente", "Codice Fiscale"],
-  "Ragione Sociale": ["Ragione Sociale"],
-  "Nome Cliente": ["Nome Cliente"],
-  "Cognome Cliente": ["Cognome Cliente"],
-  "Billing Profile: Modalità di Pagamento": ["Billing Profile: Modalità di Pagamento"],
-  "Categoria d'uso": ["Categoria d'uso"],
-  "Service Point Code": ["Service Point Code"],
-  "Prestazione": ["Prestazione"],
-  "Indirizzo": ["Indirizzo"],
-  "Nome Prodotto": ["Nome Prodotto"],
-  "Tipo Integration Case": ["Tipo Integration Case"],
-  "Stato e Causale Annullamento": ["Stato e Causale Annullamento"],
-  "Causale Ebdm": ["Causale Ebdm"],
-  "Causale Annullamento": ["Causale Annullamento", "Causale Annullamento2"],
-  /* IMPORTANTE: si usa SEMPRE COMPENSO CORRETTO; fallback a COMPENSO */
-  "Compenso": ["COMPENSO CORRETTO", "Compenso Corretto", "COMPENSO", "Compenso"]
+/* Ogni foglio riconosciuto: "se" = colonne che lo identificano,
+   gli altri campi = nomi di colonna da cui leggere il dato. */
+const TRACCIATI = [
+  { brand:"plenitude", se:["DEALER","STATO","COD PLICO","COMMODITY"],
+    cliente:["Nome o Ragione Sociale"], codice:["Cod. Plico"], offerta:["Nome Prodotto"], data:["Data Firma Offerta","Data Inserimento"],
+    pagamento:["Modalità pagamento"],
+    servizio:r => /PANNELLO/i.test(r("Tipo Prodotto")) ? "Pannello" : /GAS/i.test(r("Commodity")) ? "Gas" : "Luce" },
+  { brand:"plenitude", se:["DEALER","STATO","COD PLICO","WHOLESALER"],
+    cliente:["Nome o Ragione Sociale"], codice:["Cod. Plico"], offerta:["Nome Prodotto"], data:["Data Firma Offerta","Data Inserimento"],
+    pagamento:["Modalità pagamento"], servizio:() => "Fibra" },
+  { brand:"sorgenia", se:["DEALER","STATO","CODICE PUNTO","TIPO DI FORNITURA"],
+    cliente:["Cliente - Nome completo (Contratto)"], codice:["Contratto"], offerta:["Prodotto"], data:["Data firma (Contratto)"],
+    pagamento:["Tipo di pagamento (Gruppo)"], servizio:r => /GAS/i.test(r("Tipo di fornitura")) ? "Gas" : "Luce" },
+  /* Alperia: nell'export il metodo di pagamento finisce nella colonna accanto */
+  { brand:"alperia", se:["DEALER","STATO","CODICE PROPOSTA","UTILITY"],
+    cliente:["Nominativo Cliente"], codice:["Codice Proposta"], offerta:["Nome Offerta"], data:["Data Stipula","Data Creazione"],
+    pagamento:["Metodo Pagamento","Applicazione IVA"], servizio:r => /GAS/i.test(r("Utility")) ? "Gas" : "Luce" }
+];
+/* Nomi diversi dello stesso negozio non riconoscibili da soli
+   (dai criteri scritti nei fogli "Controllo compensi"). */
+const ACCORPA = {
+  "E2K LECCO":"LECCO",
+  "CONSULENTE DI FIDUCIA DI URCIUOLI GIULIO_BUSTO ARSIZIO":"CONSULENTI DI FIDUCIA DI URCIUOLI GIULIO"
 };
+const LS = { mail:"rendicontazione_dealerEmailMap_v1", unioni:"rendicontazione_unioni_v1", inviati:"rendicontazione_inviati_v1" };
 
-/* =========================
-   STATE
-   ========================= */
-let rawRows = [];
-let filteredRows = [];
-let lastFilename = "";
-let monthLabel = "";
-let amToDealers = new Map();
-let selectedDealers = new Set();
-let dealerEmailMap = loadDealerEmailMap();
-let resolvedHeaders = {};
-let contrattiSheetName = "";
-let opzSheetName = "";
-let opzByDealer = new Map();
-let opzOrfane = { count:0, total:0, nomi:new Set() };
+/* ============ UTILITÀ ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = n => new Intl.NumberFormat("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}).format(n||0) + " €";
+const cap = s => s ? s[0].toUpperCase()+s.slice(1) : "";
+const contratti = n => n === 1 ? "1 contratto" : n + " contratti";
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+const mailOk = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(s||"").trim());
+const leggi = (k) => { try{ const v = JSON.parse(localStorage.getItem(k)||"{}"); return v && typeof v==="object" ? v : {}; }catch{ return {}; } };
+const scrivi = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{ alert("Il browser non permette di salvare i dati di questa pagina."); } };
 
-/* =========================
-   UI
-   ========================= */
-const el = (id)=>document.getElementById(id);
-
-const tabMain = el("tabMain");
-const tabEmails = el("tabEmails");
-const viewMain = el("viewMain");
-const viewEmails = el("viewEmails");
-
-const fileInput = el("fileInput");
-const btnReset = el("btnReset");
-
-const amFilter = el("amFilter");
-
-const dealerSearch = el("dealerSearch");
-const dealerList = el("dealerList");
-const btnAddDealer = el("btnAddDealer");
-const btnClearDealers = el("btnClearDealers");
-const btnShowSelected = el("btnShowSelected");
-const dealerChips = el("dealerChips");
-
-const dealerModal = el("dealerModal");
-const dealerModalClose = el("dealerModalClose");
-const dmSearch = el("dmSearch");
-const dmAll = el("dmAll");
-const dmNone = el("dmNone");
-const dmInvert = el("dmInvert");
-const dmMaster = el("dmMaster");
-const dmBody = el("dmBody");
-const dmCount = el("dmCount");
-const dmTot = el("dmTot");
-const dmAmLabel = el("dmAmLabel");
-const dmCancel = el("dmCancel");
-const dmConfirm = el("dmConfirm");
-
-const stOK = el("stOK");
-const stOPZ = el("stOPZ");
-const stKO = el("stKO");
-const stNF = el("stNF");
-const stNC = el("stNC");
-const stIL = el("stIL");
-const stALT = el("stALT");
-
-const emailTo = el("emailTo");
-const btnSaveEmail = el("btnSaveEmail");
-const btnClearEmail = el("btnClearEmail");
-
-const btnExportXlsx = el("btnExportXlsx");
-const btnEmailDealer = el("btnEmailDealer");
-const btnBulkDownload = el("btnBulkDownload");
-
-const statFiltered = el("statFiltered");
-const statTotal = el("statTotal");
-const statOk = el("statOk");
-const statOpz = el("statOpz");
-
-const fileLabelTop = el("fileLabelTop");
-const fileLabelTopWrap = el("fileLabelTopWrap");
-const fileLabel = el("fileLabel");
-
-const theadRow = el("theadRow");
-const tbody = el("tbody");
-
-const pivotBody = el("pivotBody");
-const pivotTotalOk = el("pivotTotalOk");
-const pivotTotalOpz = el("pivotTotalOpz");
-const pivotTotalFatt = el("pivotTotalFatt");
-const pivotTotalOpzAmt = el("pivotTotalOpzAmt");
-const pivotMonth = el("pivotMonth");
-
-const btnBulkSendMail = el("btnBulkSendMail");
-const serverStatus = el("serverStatus");
-const serverStatusTxt = el("serverStatusTxt");
-
-const bulkModal = el("bulkModal");
-const bulkModalTitle = el("bulkModalTitle");
-const bulkModalClose = el("bulkModalClose");
-const bulkStepPreview = el("bulkStepPreview");
-const bulkStepSending = el("bulkStepSending");
-const bulkBtnCancel = el("bulkBtnCancel");
-const bulkBtnSend = el("bulkBtnSend");
-const bulkBtnClose = el("bulkBtnClose");
-const bulkFootHint = el("bulkFootHint");
-const bpBody = el("bpBody");
-const bpTot = el("bpTot");
-const bpReady = el("bpReady");
-const bpNoMail = el("bpNoMail");
-const bpNoComp = el("bpNoComp");
-const bpNoCompList = el("bpNoCompList");
-const bpOk = el("bpOk");
-const bpTotal = el("bpTotal");
-const bpMasterCheck = el("bpMasterCheck");
-const bpSelectAll = el("bpSelectAll");
-const bpSelectNone = el("bpSelectNone");
-const bpSelected = el("bpSelected");
-const bpSelectedOf = el("bpSelectedOf");
-const sendStatusLabel = el("sendStatusLabel");
-const sendProgressTxt = el("sendProgressTxt");
-const sendProgressBar = el("sendProgressBar");
-const sendLog = el("sendLog");
-const sendOkCount = el("sendOkCount");
-const sendErrCount = el("sendErrCount");
-
-const edAmFilter = el("edAmFilter");
-const edSearch = el("edSearch");
-const edOnlyMissing = el("edOnlyMissing");
-const edReload = el("edReload");
-const edBody = el("edBody");
-const edTot = el("edTot");
-const edWith = el("edWith");
-const edMissing = el("edMissing");
-const edExport = el("edExport");
-const edImport = el("edImport");
-const edImportFile = el("edImportFile");
-
-/* =========================
-   HELPERS
-   ========================= */
-function fmtEUR(n){
-  const x = Number(n);
-  const v = Number.isFinite(x) ? x : 0;
-  return v.toLocaleString("it-IT", { style:"currency", currency:"EUR" });
+/* Nome negozio senza forma giuridica: serve a riconoscere lo stesso
+   negozio scritto in modo diverso (ordine delle parole o spazi). */
+function senzaForma(s){
+  return norm(s).replace(/\b(S R L S|S R L|SRLS|SRL|S N C|SNC|S A S|SAS|S P A|SPA|SOCIETA A RESPONSABILITA LIMITATA( SEMPLIFICATA)?)\b/g," ").replace(/\s+/g," ").trim();
 }
+const chiaveParole = s => senzaForma(s).split(" ").sort().join(" ");
+const chiaveUnita  = s => senzaForma(s).replace(/ /g,"");
 
-function toNumber(v){
-  if (v === null || v === undefined || v === "") return 0;
-  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-  const s = String(v).trim().replace(/\./g,"").replace(",",".");
-  const n = Number(s);
-  return Number.isFinite(n) ? n : 0;
+function numero(v){
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const t = String(v ?? "").replace(/[€\s]/g,"");
+  if (!t) return null;
+  const n = Number(/,/.test(t) ? t.replace(/\./g,"").replace(",",".") : t);
+  return Number.isFinite(n) ? n : null;
 }
-
-function fmtDate(v){
-  if (!v) return "";
-  if (v instanceof Date && !isNaN(v)) {
-    const dd = String(v.getDate()).padStart(2,"0");
-    const mm = String(v.getMonth()+1).padStart(2,"0");
-    const yy = v.getFullYear();
-    return `${dd}/${mm}/${yy}`;
-  }
-  const s = String(v).trim();
-  const d = new Date(s);
-  if (!isNaN(d)) return fmtDate(d);
-  return s;
-}
-
-function uniqueSorted(arr){
-  return Array.from(new Set(arr.filter(x => x !== null && x !== undefined && String(x).trim() !== "")))
-    .map(x => String(x).trim())
-    .sort((a,b) => a.localeCompare(b, "it"));
-}
-
-function escapeHtml(s){
-  return String(s)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
-}
-
-function safeName(s){
-  return String(s||"")
-    .replace(/[^\w\-àèìòùÀÈÌÒÙ ]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function capFirst(s){
-  const x = String(s||"").trim();
-  if (!x) return "";
-  return x.charAt(0).toUpperCase() + x.slice(1);
-}
-
-function normHeaderKey(k){
-  return String(k ?? "")
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/ /g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toUpperCase()
-    .replace(/[^\w ]+/g, "");
-}
-
-function normSheetName(k){
-  return String(k ?? "")
-    .normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .replace(/\s+/g, "")
-    .toUpperCase();
-}
-
-/* =========================
-   MONTH PARSE
-   ========================= */
-const IT_MONTHS = [
-  "gennaio","febbraio","marzo","aprile","maggio","giugno",
-  "luglio","agosto","settembre","ottobre","novembre","dicembre"
-];
-
-function parseMonthFromFilename(name){
-  const s = String(name||"").toLowerCase();
-  for (const m of IT_MONTHS){
-    if (s.includes(m)) return m;
-  }
+/* Date: numero seriale Excel, testo gg/mm/aaaa o aaaa-mm-gg -> aaaa-mm-gg */
+function dataIso(v){
+  if (typeof v === "number" && v > 1){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}` : ""; }
+  const t = String(v ?? "").trim(); let m;
+  if ((m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/))) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
   return "";
 }
+const dataIt = iso => iso ? iso.split("-").reverse().join("/") : "";
 
-function currentMonthIt(){
-  const d = new Date();
-  return IT_MONTHS[d.getMonth()] || "";
-}
+/* ============ STATO ============ */
+let file = {};                 // brand -> { nome, pratiche, mese, anno, avvisi, n, tot }
+let negozi = [];               // negozi del mese, già accorpati
+let sel = new Set(), toccati = new Set();
+let emails = leggi(LS.mail), unioni = leggi(LS.unioni), inviati = leggi(LS.inviati);
+let mailAgenti = {};           // negozio -> email trovata nel file Plenitude
+let serverOn = false, serverFrom = "", inCorso = false, ferma = false;
 
-/* =========================
-   STATO normalizzazione
-   - Riconosciuti: OK, KO, NON FIRMATO, OPZIONE/OPZIONI,
-     NON CONTEGGIATO, IN LAVORAZIONE
-   - Qualsiasi altro valore resta com'è e ricade in "ALTRI STATI"
-   ========================= */
-const KNOWN_STATUSES = ["OK","OPZIONI","KO","NON FIRMATO","NON CONTEGGIATO","IN LAVORAZIONE"];
-
-function normStatus(v){
-  const s = String(v ?? "").trim().toUpperCase();
-  const clean = s.replace(/\s+/g, " ");
-  if (clean === "OK") return "OK";
-  if (clean === "KO") return "KO";
-  if (clean.includes("NON") && clean.includes("CONTEGG")) return "NON CONTEGGIATO";
-  if (clean.includes("NON") && clean.includes("FIRM")) return "NON FIRMATO";
-  if (clean === "NONFIRMATO") return "NON FIRMATO";
-  if (clean === "NON FIRMATA") return "NON FIRMATO";
-  if (clean === "OPZIONE" || clean === "OPZIONI" || clean.startsWith("OPZION")) return "OPZIONI";
-  if (clean.includes("LAVORAZIONE")) return "IN LAVORAZIONE";
-  return clean;
-}
-
-/* Stati esplicitamente spuntati (non comprende "ALTRI STATI") */
-function selectedStatusSet(){
-  const set = new Set();
-  if (stOK.checked) set.add("OK");
-  if (stOPZ.checked) set.add("OPZIONI");
-  if (stKO.checked) set.add("KO");
-  if (stNF.checked) set.add("NON FIRMATO");
-  if (stNC.checked) set.add("NON CONTEGGIATO");
-  if (stIL.checked) set.add("IN LAVORAZIONE");
-  return set;
-}
-
-/* Unico punto di verità per capire se una riga passa il filtro stato.
-   "ALTRI STATI" raccoglie qualunque valore non riconosciuto, così
-   nessuna riga sparisce in silenzio se il file cambia. */
-function statusAllowed(st, stSet){
-  const set = stSet || selectedStatusSet();
-  if (set.has(st)) return true;
-  if (stALT.checked && !KNOWN_STATUSES.includes(st)) return true;
-  return false;
-}
-
-function anyStatusSelected(){
-  return stOK.checked || stOPZ.checked || stKO.checked ||
-         stNF.checked || stNC.checked || stIL.checked || stALT.checked;
-}
-
-/* =========================
-   RESOLVER COLONNE
-   ========================= */
-function buildResolvedHeaders(){
-  resolvedHeaders = {};
-  if (!rawRows.length) return;
-
-  const keys = Object.keys(rawRows[0] || {});
-  const normMap = {};
-  keys.forEach(k => {
-    const nk = normHeaderKey(k);
-    if (nk && !normMap[nk]) normMap[nk] = k;
-  });
-
-  Object.keys(COLUMN_ALIASES).forEach(label => {
-    const candidates = COLUMN_ALIASES[label] || [label];
-    for (const c of candidates){
-      const nk = normHeaderKey(c);
-      if (normMap[nk]){
-        resolvedHeaders[label] = normMap[nk];
-        break;
-      }
+/* ============ LETTURA FILE ============ */
+function leggiFile(nomeFile, buffer){
+  const wb = XLSX.read(buffer, { type:"array" });
+  let brand = "", pratiche = [], avvisi = [], fogli = 0, agenti = {}, agenteDi = [];
+  for (const s of wb.SheetNames){
+    const righe = XLSX.utils.sheet_to_json(wb.Sheets[s], { header:1, raw:true, defval:null, blankrows:false });
+    if (!righe.length) continue;
+    const head = righe[0].map(norm);
+    const col = n => head.indexOf(norm(n));
+    if (col("Codice AG") >= 0 && col("mail") >= 0)
+      righe.slice(1).forEach(r => { const m = String(r[col("mail")]||"").trim().toLowerCase(); if (mailOk(m)) agenti[String(r[col("Codice AG")]||"").trim()] = m; });
+    const t = TRACCIATI.find(t => t.se.every(c => head.includes(c)));
+    if (!t) continue;
+    if (col("COMPENSO") < 0) throw new Error(`nel foglio "${s}" manca la colonna COMPENSO`);
+    if (brand && brand !== t.brand) throw new Error("il file contiene dati di brand diversi");
+    brand = t.brand; fogli++;
+    const primo = (r, nomi, ok=()=>true) => { for (const n of nomi){ const i = col(n); const v = i<0 ? null : r[i]; if (v !== null && v !== "" && ok(v)) return v; } return ""; };
+    for (const r of righe.slice(1)){
+      const g = n => { const i = col(n); return i<0 || r[i]==null ? "" : String(r[i]).trim(); };
+      const negozio = g("DEALER").replace(/\s+/g," "), stato = norm(g("STATO"));
+      if (!negozio && !stato) continue;
+      const ok = stato === "OK", comp = numero(r[col("COMPENSO")]);
+      if (ok && !negozio){ avvisi.push("una pratica OK senza negozio"); continue; }
+      if (ok && comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${primo(r,t.codice)}`);
+      if (!negozio) continue;
+      const pag = norm(primo(r, t.pagamento, v => /SDD|BOLLETTINO|ADDEBITO|DOMICILIAZIONE/i.test(v)));
+      pratiche.push({ brand, negozio, am:norm(g("AM")), ok,
+        cliente:String(primo(r,t.cliente)).trim(), codice:String(primo(r,t.codice)).trim(), offerta:String(primo(r,t.offerta)).replace(/_/g," ").replace(/\s+-\s+(Luce|Gas)$/i,"").trim(),
+        data:dataIso(primo(r,t.data)), servizio:t.servizio(g), pagamento:/BOLLETTINO/.test(pag) ? "Bollettino" : pag ? "Domiciliazione" : "",
+        /* solo le pratiche OK valgono; un importo negativo conta zero */
+        compenso: ok ? Math.max(0, comp||0) : 0 });
+      const ag = g("Cod. Agente"); if (ag) agenteDi.push([negozio, ag]);
     }
-
-    if (!resolvedHeaders[label]){
-      const wanted = normHeaderKey(label);
-      for (const k of keys){
-        const nk = normHeaderKey(k);
-        if (nk === wanted || nk.includes(wanted) || wanted.includes(nk)){
-          resolvedHeaders[label] = k;
-          break;
-        }
-      }
-    }
-  });
-}
-
-function getCell(row, desiredLabel){
-  const actualHeader = resolvedHeaders[desiredLabel] || desiredLabel;
-  const val = row?.[actualHeader];
-  if (desiredLabel === "Data creazione" || desiredLabel === "Data firma") return fmtDate(val);
-  return (val === undefined || val === null) ? "" : val;
-}
-
-function getStr(row, desiredLabel){
-  return String(getCell(row, desiredLabel) ?? "").trim();
-}
-
-/* Compenso: legge da COMPENSO CORRETTO (alias), trasforma -20 -> 0 */
-/* Stati che non generano compenso: forzati a 0 qualunque cosa
-   ci sia nel file (protegge da errori di compilazione del mese). */
-const ZERO_COMPENSO_STATUSES = ["KO", "NON FIRMATO"];
-
-function getCompenso(row){
-  const st = normStatus(getCell(row, "STATO"));
-  if (ZERO_COMPENSO_STATUSES.includes(st)) return 0;
-  const raw = getCell(row, "Compenso");
-  const n = toNumber(raw);
-  return nonNegativo(n);
-}
-
-/* Il compenso non può mai essere negativo: -20 (e qualsiasi altro
-   valore sotto zero) conta come 0. */
-function nonNegativo(n){
-  const x = Number(n);
-  return (Number.isFinite(x) && x > 0) ? x : 0;
-}
-
-function computeTotal(rows){
-  return rows.reduce((acc,r) => acc + getCompenso(r), 0);
-}
-
-function countByStatus(rows, status){
-  return (rows || []).reduce((acc, r) => acc + (normStatus(getCell(r,"STATO")) === status ? 1 : 0), 0);
-}
-
-/* Numero totale di opzioni dei negozi presenti nelle righe date
-   (vecchio formato dentro le righe + nuovo formato dal foglio). */
-function countOpzioniScope(rows){
-  let n = countByStatus(rows, "OPZIONI");
-  if (opzByDealer.size){
-    const visti = new Set((rows || []).map(r => getStr(r, "DEALER")).filter(Boolean));
-    visti.forEach(d => { n += (opzByDealer.get(d)?.count || 0); });
   }
-  return n;
+  if (!fogli) throw new Error("non riconosco il tracciato: non trovo i fogli di Plenitude, Sorgenia o Alperia");
+  const nf = norm(nomeFile).toLowerCase(), buone = pratiche.filter(p => p.ok);
+  const mails = {};
+  agenteDi.forEach(([n,a]) => { if (agenti[a]) (mails[n] = mails[n] || new Set()).add(agenti[a]); });
+  return { brand, nome:nomeFile, pratiche, avvisi:[...new Set(avvisi)], mails,
+    mese: MESI.find(m => nf.includes(m)) || "", anno:(nf.match(/\b20\d\d\b/)||[""])[0],
+    n:buone.length, tot:buone.reduce((a,p)=>a+p.compenso,0) };
 }
 
-function sumByStatus(rows, status){
-  return (rows || []).reduce((acc, r) => acc + (normStatus(getCell(r,"STATO")) === status ? getCompenso(r) : 0), 0);
-}
-
-/* =========================
-   EMAIL MAP
-   ========================= */
-function loadDealerEmailMap(){
-  try{
-    const raw = localStorage.getItem(LS_EMAIL_MAP);
-    if (!raw) return {};
-    const obj = JSON.parse(raw);
-    return (obj && typeof obj === "object") ? obj : {};
-  }catch(e){ return {}; }
-}
-
-function saveDealerEmailMap(){
-  localStorage.setItem(LS_EMAIL_MAP, JSON.stringify(dealerEmailMap));
-}
-
-function isValidEmail(v){
-  const s = String(v ?? "").trim();
-  if (!s) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-}
-
-function getSelectedSingleDealer(){
-  const arr = Array.from(selectedDealers);
-  return (arr.length === 1) ? arr[0] : "";
-}
-
-function syncEmailFromDealerSelection(){
-  const dealer = getSelectedSingleDealer();
-  if (!dealer){
-    emailTo.value = "";
-    btnSaveEmail.disabled = true;
-    btnClearEmail.disabled = true;
-    updateEmailButtonState();
-    return;
+async function caricaFile(lista){
+  const errori = [];
+  for (const f of lista){
+    try{
+      const d = leggiFile(f.name, await f.arrayBuffer());
+      file[d.brand] = d;
+      if (d.mese) $("mese").value = d.mese;
+      if (d.anno) $("anno").value = d.anno;
+      Object.entries(d.mails).forEach(([n,s]) => { if (s.size === 1) mailAgenti[n] = [...s][0]; });
+    }catch(e){ errori.push(`${f.name}: ${e.message}`); }
   }
-  const saved = dealerEmailMap[dealer] || "";
-  emailTo.value = saved;
-  btnSaveEmail.disabled = !isValidEmail(emailTo.value);
-  btnClearEmail.disabled = !saved;
-  updateEmailButtonState();
+  toccati.clear(); ricalcola();
+  if (errori.length) alert("File non caricati:\n\n" + errori.join("\n"));
 }
 
-function saveEmailForSelectedDealer(){
-  const dealer = getSelectedSingleDealer();
-  const mail = String(emailTo.value ?? "").trim();
-  if (!dealer){ alert("Seleziona 1 negozio (un chip)."); return; }
-  if (!isValidEmail(mail)){ alert("Inserisci un'email valida."); return; }
-  dealerEmailMap[dealer] = mail;
-  saveDealerEmailMap();
-  btnClearEmail.disabled = false;
-  updateEmailButtonState();
-  refreshEmailDirectory();
-  alert(`Email salvata per: ${dealer}`);
-}
-
-function clearEmailForSelectedDealer(){
-  const dealer = getSelectedSingleDealer();
-  if (!dealer) return;
-  if (dealerEmailMap[dealer]) delete dealerEmailMap[dealer];
-  saveDealerEmailMap();
-  emailTo.value = "";
-  btnClearEmail.disabled = true;
-  btnSaveEmail.disabled = true;
-  updateEmailButtonState();
-  refreshEmailDirectory();
-  alert(`Email rimossa per: ${dealer}`);
-}
-
-/* =========================
-   AM -> DEALER index
-   ========================= */
-function buildAmDealerIndex(){
-  amToDealers = new Map();
-  rawRows.forEach(r => {
-    const am = getStr(r, "AM");
-    const dealer = getStr(r, "DEALER");
-    if (!am || !dealer) return;
-    if (!amToDealers.has(am)) amToDealers.set(am, new Set());
-    amToDealers.get(am).add(dealer);
-  });
-}
-
-function populateAmFilter(){
-  const ams = uniqueSorted(rawRows.map(r => getStr(r,"AM")));
-  amFilter.innerHTML = `<option value="">Tutti</option>` + ams.map(x => `<option>${escapeHtml(x)}</option>`).join("");
-  edAmFilter.innerHTML = `<option value="">Tutti</option>` + ams.map(x => `<option>${escapeHtml(x)}</option>`).join("");
-}
-
-function getDealersAllowedByAm(amValue){
-  const am = String(amValue ?? "").trim();
-  if (!am) return new Set(uniqueSorted(rawRows.map(r => getStr(r,"DEALER"))));
-  return amToDealers.get(am) || new Set();
-}
-
-function refreshDealerDatalist(){
-  const allowed = getDealersAllowedByAm(amFilter.value);
-  const list = Array.from(allowed).sort((a,b)=>a.localeCompare(b,"it"));
-  dealerList.innerHTML = list.map(d => `<option value="${escapeHtml(d)}"></option>`).join("");
-}
-
-function pruneSelectedDealersIfNeeded(){
-  const allowed = getDealersAllowedByAm(amFilter.value);
-  selectedDealers = new Set(Array.from(selectedDealers).filter(d => allowed.has(d)));
-  renderDealerChips();
-}
-
-/* =========================
-   CHIPS UI
-   ========================= */
-function renderDealerChips(){
-  dealerChips.innerHTML = "";
-  const arr = Array.from(selectedDealers).sort((a,b)=>a.localeCompare(b,"it"));
-
-  btnClearDealers.disabled = (arr.length === 0);
-
-  if (!arr.length){
-    dealerChips.innerHTML = `<span class="mini-note">Nessun negozio selezionato.</span>`;
-  } else {
-    arr.forEach(name => {
-      const chip = document.createElement("span");
-      chip.className = "chip";
-      chip.innerHTML = `${escapeHtml(name)} <button title="Rimuovi">×</button>`;
-      chip.querySelector("button").addEventListener("click", () => {
-        selectedDealers.delete(name);
-        renderDealerChips();
-        syncEmailFromDealerSelection();
-        applyFilters();
-      });
-      dealerChips.appendChild(chip);
-    });
+/* ============ NEGOZI ============ */
+function ricalcola(){
+  const tutte = BRANDS.flatMap(b => file[b.id]?.pratiche || []);
+  /* quante pratiche ha ogni nome: il più usato dà il nome al negozio */
+  const peso = new Map(), amDi = new Map();
+  tutte.forEach(p => { peso.set(p.negozio,(peso.get(p.negozio)||0)+1+(p.ok?1000:0)); if (p.am) amDi.set(p.negozio,p.am); });
+  const nomi = [...peso.keys()].sort((a,b) => peso.get(b)-peso.get(a) || a.localeCompare(b,"it"));
+  const perChiave = new Map(), finale = new Map();
+  for (const n of nomi){
+    const base = ACCORPA[n] || n.replace(/\s*-\s*seconda utenza\s*$/i,"");
+    const am = amDi.get(n) || "";
+    /* stesso negozio solo se coincidono tutte le parole e anche l'AM */
+    const ks = [am+"|"+chiaveParole(base), am+"|"+chiaveUnita(base)];
+    const gia = ks.map(k => perChiave.get(k)).find(Boolean) || base;
+    ks.forEach(k => { if (!perChiave.has(k)) perChiave.set(k, gia); });
+    finale.set(n, gia);
   }
-  syncEmailFromDealerSelection();
-}
-
-/* =========================
-   TABLE RENDER
-   ========================= */
-function buildHeader(){
-  theadRow.innerHTML = "";
-  DESIRED_COLUMNS.forEach(col => {
-    const th = document.createElement("th");
-    th.textContent = col;
-    if (col === "Compenso") th.classList.add("num");
-    theadRow.appendChild(th);
-  });
-}
-
-function renderTable(){
-  tbody.innerHTML = "";
-  if (!filteredRows.length){
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = DESIRED_COLUMNS.length;
-    td.className = "text-center text-muted py-4";
-    td.textContent = "Nessun dato con i filtri attuali.";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-    return;
-  }
-
-  filteredRows.forEach(r => {
-    const tr = document.createElement("tr");
-    const st = normStatus(getCell(r,"STATO"));
-    if (st) tr.classList.add("row-status-" + st.replace(/\s+/g,"."));
-    DESIRED_COLUMNS.forEach(col => {
-      const td = document.createElement("td");
-      if (col === "Compenso"){
-        td.classList.add("num","mono");
-        td.textContent = fmtEUR(getCompenso(r));
-      } else if (col === "STATO"){
-        const norm = normStatus(getCell(r,"STATO"));
-        const tag = {
-          "OK":"ok","KO":"ko","NON FIRMATO":"nf","OPZIONI":"opz",
-          "NON CONTEGGIATO":"nc","IN LAVORAZIONE":"il"
-        }[norm] || (norm ? "alt" : "");
-        td.innerHTML = tag
-          ? `<span class="status-tag ${tag}">${escapeHtml(norm)}</span>`
-          : escapeHtml(String(getCell(r,col) ?? ""));
-      } else {
-        const val = getCell(r, col);
-        td.textContent = (val === undefined || val === null) ? "" : String(val);
-      }
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-}
-
-/* =========================
-   DASHBOARD PIVOT (OK + OPZIONI)
-   ========================= */
-function getBaseScopeRowsForPivot(){
-  const am = amFilter.value.trim();
-  const allowedDealers = getDealersAllowedByAm(am);
-  const dealerSetActive = selectedDealers.size ? selectedDealers : null;
-
-  return rawRows.filter(r => {
-    const rAm = getStr(r,"AM");
-    const rDealer = getStr(r,"DEALER");
-
-    if (am && rAm !== am) return false;
-    if (am && !allowedDealers.has(rDealer)) return false;
-    if (dealerSetActive && !dealerSetActive.has(rDealer)) return false;
-
-    return true;
-  });
-}
-
-function buildPivotOk(){
-  pivotBody.innerHTML = "";
-  pivotMonth.textContent = capFirst(monthLabel || currentMonthIt() || "—");
-
-  if (!rawRows.length){
-    pivotTotalOk.textContent = "0";
-    pivotTotalOpz.textContent = "0";
-    pivotTotalFatt.textContent = "€ 0,00";
-    pivotTotalOpzAmt.textContent = "€ 0,00";
-    pivotBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Importa un file per vedere la dashboard.</td></tr>`;
-    return;
-  }
-
-  const scopeRows = getBaseScopeRowsForPivot();
+  const risolvi = n => { let x = finale.get(n) || n, giri = 0; while (unioni[x] && unioni[x] !== x && giri++ < 10) x = unioni[x]; return x; };
   const map = new Map();
-  const ensure = (d) => {
-    if (!map.has(d)) map.set(d, { okCount:0, okTotal:0, opzCount:0, opzTotal:0 });
-    return map.get(d);
-  };
+  for (const p of tutte){
+    const nome = risolvi(p.negozio);
+    if (!map.has(nome)) map.set(nome, { nome, am:"", nomi:new Set(), n:0, tot:0, brand:{} });
+    const g = map.get(nome); g.nomi.add(p.negozio); if (!g.am || p.negozio===nome) g.am = p.am || g.am;
+    if (!p.ok) continue;
+    const b = g.brand[p.brand] = g.brand[p.brand] || { n:0, tot:0, righe:[] };
+    b.n++; b.tot += p.compenso; b.righe.push(p); g.n++; g.tot += p.compenso;
+  }
+  negozi = [...map.values()].sort((a,b) => b.tot-a.tot || a.nome.localeCompare(b.nome,"it"));
+  negozi.forEach(g => Object.values(g.brand).forEach(b => b.righe.sort((x,y) => x.data.localeCompare(y.data) || x.codice.localeCompare(y.codice))));
+  const ams = [...new Set(negozi.map(g => g.am).filter(Boolean))].sort(), v = $("fAm").value;
+  $("fAm").innerHTML = '<option value="">Tutti gli AM</option>' + ams.map(a => `<option${a===v?" selected":""}>${esc(a)}</option>`).join("");
+  selezioneIniziale(); disegna();
+}
 
-  scopeRows.forEach(r => {
-    const dealer = getStr(r, "DEALER");
-    if (!dealer) return;
+/* Email: nome esatto, poi gli altri nomi del negozio, poi stesso nome
+   scritto diversamente (anche le vecchie righe "NAPPA IVAN - RUNNER"). */
+function emailDi(g){
+  for (const n of [g.nome, ...g.nomi]) if (mailOk(emails[n])) return emails[n].trim();
+  const ks = new Set([g.nome, ...g.nomi].flatMap(n => ["p"+chiaveParole(n), "u"+chiaveUnita(n)])), trovate = new Set();
+  for (const [n,m] of Object.entries(emails)){
+    if (!mailOk(m)) continue;
+    const x = n.replace(/^NAPPA IVAN - /,"");
+    if (ks.has("p"+chiaveParole(x)) || ks.has("u"+chiaveUnita(x))) trovate.add(m.trim());
+  }
+  return trovate.size === 1 ? [...trovate][0] : "";
+}
+const suggerita = g => { const s = new Set([...g.nomi].map(n => mailAgenti[n]).filter(Boolean)); return s.size === 1 ? [...s][0] : ""; };
+const periodo = () => `${$("mese").value} ${$("anno").value}`.trim();
+const chiaveMese = () => `${$("anno").value}-${$("mese").value}`;
+const giaInviata = g => inviati[chiaveMese()]?.[g.nome];
+const pagato = g => g.tot > 0;
 
-    const st = normStatus(getCell(r, "STATO"));
-    if (st !== "OK" && st !== "OPZIONI") return;
+function selezioneIniziale(){
+  const prima = sel; sel = new Set();
+  negozi.filter(pagato).forEach(g => { if (toccati.has(g.nome) ? prima.has(g.nome) : !giaInviata(g)) sel.add(g.nome); });
+}
+function visibili(){
+  const am = $("fAm").value, q = norm($("fTxt").value);
+  return negozi.filter(g => (!am || g.am===am) && (!q || [g.nome,...g.nomi].some(n => norm(n).includes(q))));
+}
+const scelti = () => visibili().filter(g => pagato(g) && sel.has(g.nome));
 
-    const obj = ensure(dealer);
-    if (st === "OK"){
-      obj.okCount += 1;
-      obj.okTotal += getCompenso(r);
-    } else {
-      /* vecchio formato: opzione come riga del DB contratti */
-      obj.opzCount += 1;
-      obj.opzTotal += getCompenso(r);
-    }
+/* ============ PAGINA ============ */
+function disegna(){
+  const mesi = new Set(Object.values(file).map(f => f.mese+" "+f.anno));
+  $("fileCards").innerHTML = BRANDS.map(b => {
+    const f = file[b.id];
+    const av = f ? f.avvisi.concat(mesi.size > 1 ? [`mese del file: ${f.mese || "non indicato"}`] : []) : [];
+    return `<div class="file" style="--b:var(--${b.id})"><strong>${b.nome}</strong>` + (f
+      ? `<div class="num">${contratti(f.n)} · ${eur(f.tot)}</div><div class="muted">${esc(f.nome)}</div>` + av.slice(0,4).map(a => `<div class="err">${esc(a)}</div>`).join("")
+      : `<div class="muted">File non ancora caricato</div>`) + "</div>";
+  }).join("");
+
+  const vis = visibili(), buoni = vis.filter(pagato), zero = vis.filter(g => !pagato(g));
+  $("rows").innerHTML = buoni.map(g => {
+    const m = emailDi(g), inv = giaInviata(g), altri = [...g.nomi].filter(n => n !== g.nome);
+    return `<tr data-n="${esc(g.nome)}"><td><input type="checkbox" class="ck" aria-label="Seleziona ${esc(g.nome)}"${sel.has(g.nome)?" checked":""}></td>
+      <td><b>${esc(g.nome)}</b>${altri.length ? `<small>Comprende: ${esc(altri.join(", "))}</small>` : ""}
+        <small>${m ? esc(m) : '<span class="tag ko">Email mancante</span>'}${inv ? ` <span class="tag ok">Inviata il ${esc(new Date(inv.quando).toLocaleDateString("it-IT"))}</span>` + (Math.abs(inv.tot-g.tot)>.005 ? ' <span class="tag wa">Importo cambiato dopo l\'invio</span>' : "") : ""}</small></td>
+      <td>${esc(g.am)}</td>` + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="n">${x ? `${eur(x.tot)}<small>${x.n}</small>` : "–"}</td>`; }).join("")
+      + `<td class="n"><b>${eur(g.tot)}</b><small>${g.n}</small></td>
+      <td><div class="act"><button class="btn sm" data-a="pdf">PDF</button><button class="btn sm" data-a="wa">WhatsApp</button><button class="btn sm" data-a="mail">Mail</button></div></td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="empty">${Object.keys(file).length ? "Nessun negozio con compensi per questa ricerca." : "Carica i file Excel del mese per vedere i negozi."}</td></tr>`;
+  const som = (f) => buoni.reduce((a,g) => a+f(g), 0);
+  $("foot").innerHTML = buoni.length ? `<tr><td></td><td>${buoni.length} negozi</td><td></td>` + BRANDS.map(b => `<td class="n">${eur(som(g => g.brand[b.id]?.tot||0))}<small>${som(g => g.brand[b.id]?.n||0)}</small></td>`).join("") + `<td class="n">${eur(som(g=>g.tot))}<small>${som(g=>g.n)}</small></td><td></td></tr>` : "";
+  $("senza").textContent = zero.length ? `Senza compensi, non ricevono nulla (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
+  pulsanti(); if (!$("vRub").hidden) rubrica();
+}
+function pulsanti(){
+  const n = scelti().length, tot = visibili().filter(pagato).length;
+  const nm = scelti().filter(emailDi).length;
+  $("bMail").disabled = !n; $("bPdf").disabled = !n;
+  $("bMail").textContent = nm ? `Invia mail a ${nm} negozi` : "Invia mail";
+  $("bPdf").textContent = n ? `Scarica ${n} PDF` : "Scarica PDF";
+  $("all").checked = n > 0 && n === tot; $("all").indeterminate = n > 0 && n < tot; $("all").disabled = !tot;
+}
+
+/* ============ PDF ============ */
+/* i font standard del PDF coprono solo i caratteri occidentali */
+const pdfTxt = s => String(s ?? "").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7E\xA0-\xFF€]/g,"");
+const nomePdf = g => `Rendicontazione ${periodo()} - ${g.nome.replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N} .&'_-]/gu,"").trim().replace(/\.+$/,"").slice(0,70)}.pdf`;
+
+function creaPdf(g){
+  const doc = new jspdf.jsPDF({ unit:"mm", format:"a4" }), W = 210, M = 14;
+  doc.setProperties({ title:pdfTxt(`Rendicontazione ${periodo()} - ${g.nome}`) });
+  doc.setFillColor(11,110,106); doc.rect(0,0,W,30,"F");
+  doc.setTextColor(255).setFont("helvetica","bold").setFontSize(17).text(pdfTxt(`Rendicontazione ${periodo()}`), M, 13);
+  doc.setFontSize(11.5).setFont("helvetica","normal").text(doc.splitTextToSize(pdfTxt(g.nome), W-2*M).slice(0,2), M, 21);
+  let y = 37; doc.setTextColor(20,32,43);
+  const usati = BRANDS.filter(b => g.brand[b.id]);
+  doc.autoTable({ startY:y, margin:{left:M,right:M}, theme:"plain",
+    head:[["Brand","Contratti","Compenso"]],
+    body: usati.map(b => [b.nome, g.brand[b.id].n, eur(g.brand[b.id].tot)]),
+    foot:[["Totale", g.n, eur(g.tot)]],
+    styles:{ fontSize:11, cellPadding:2.4, textColor:[20,32,43], lineColor:[221,228,234], lineWidth:{bottom:.2} },
+    headStyles:{ fillColor:[232,238,241], fontSize:9.5 }, footStyles:{ fontStyle:"bold", fontSize:12.5, fillColor:[229,245,237] },
+    columnStyles:{ 1:{halign:"right",cellWidth:38}, 2:{halign:"right",cellWidth:48} },
+    didParseCell:d => { if (d.section !== "body" && d.column.index) d.cell.styles.halign = "right"; if (d.section==="body" && !d.column.index){ d.cell.styles.textColor = usati[d.row.index].rgb; d.cell.styles.fontStyle = "bold"; } }
   });
-
-  /* nuovo formato: opzioni dal foglio dedicato, solo per i negozi
-     che rientrano nel perimetro AM/selezione attuale */
-  if (opzByDealer.size){
-    const inScope = new Set(scopeRows.map(r => getStr(r, "DEALER")).filter(Boolean));
-    opzByDealer.forEach((o, dealer) => {
-      if (!inScope.has(dealer)) return;
-      const obj = ensure(dealer);
-      obj.opzCount += o.count;
-      obj.opzTotal += o.total;
+  y = doc.lastAutoTable.finalY + 10;
+  for (const b of usati){
+    const x = g.brand[b.id];
+    if (y > 245){ doc.addPage(); y = 18; }
+    const serv = {}; x.righe.forEach(r => serv[r.servizio] = (serv[r.servizio]||0)+1);
+    doc.setFillColor(...b.rgb); doc.rect(M,y,W-2*M,9,"F");
+    doc.setTextColor(255).setFont("helvetica","bold").setFontSize(12).text(b.nome, M+3, y+6.1);
+    doc.setFont("helvetica","normal").setFontSize(10).text(pdfTxt(Object.entries(serv).map(([k,n]) => `${k} ${n}`).join("   ")), W-M-3, y+6, {align:"right"});
+    const utenze = [...new Set(x.righe.map(r => r.negozio))];
+    y += 9;
+    if (utenze.length > 1){
+      const t = doc.splitTextToSize(pdfTxt("Utenze comprese: " + utenze.join("; ")), W-2*M);
+      doc.setTextColor(93,107,120).setFontSize(8.5).text(t, M, y+4.5); y += 2 + t.length*3.8;
+    }
+    doc.autoTable({ startY:y, margin:{left:M,right:M,top:16,bottom:16}, theme:"striped", showFoot:"lastPage", rowPageBreak:"avoid",
+      head:[["Data","Contratto","Cliente","Servizio","Offerta","Pagamento","Compenso"]],
+      body:x.righe.map(r => [dataIt(r.data), r.codice, r.cliente, r.servizio, r.offerta, r.pagamento, eur(r.compenso)].map(pdfTxt)),
+      foot:[[{content:`Totale ${b.nome}: ${contratti(x.n)}`,colSpan:6},{content:eur(x.tot),styles:{halign:"right"}}]],
+      styles:{ fontSize:8, cellPadding:1.5, textColor:[20,32,43], overflow:"linebreak" },
+      headStyles:{ fillColor:[232,238,241], textColor:[20,32,43] }, alternateRowStyles:{ fillColor:[247,249,250] },
+      footStyles:{ fillColor:[232,238,241], textColor:b.rgb, fontSize:9.5 },
+      columnStyles:{ 0:{cellWidth:17}, 1:{cellWidth:27}, 3:{cellWidth:16}, 4:{cellWidth:42}, 5:{cellWidth:24}, 6:{cellWidth:20,halign:"right"} },
+      didParseCell:d => { if (d.section==="head" && d.column.index===6) d.cell.styles.halign = "right"; }
     });
+    y = doc.lastAutoTable.finalY + 10;
   }
-
-  const rows = Array.from(map.entries())
-    .map(([dealer, v]) => ({ dealer, ...v }))
-    .sort((a,b) =>
-      (b.okCount - a.okCount) ||
-      (b.okTotal - a.okTotal) ||
-      a.dealer.localeCompare(b.dealer,"it")
-    );
-
-  const totOk = rows.reduce((acc,x)=>acc + x.okCount, 0);
-  const totOpz = rows.reduce((acc,x)=>acc + x.opzCount, 0);
-  const totFatt = rows.reduce((acc,x)=>acc + x.okTotal, 0);
-  const totOpzAmt = rows.reduce((acc,x)=>acc + x.opzTotal, 0);
-
-  pivotTotalOk.textContent = String(totOk);
-  pivotTotalOpz.textContent = String(totOpz);
-  pivotTotalFatt.textContent = fmtEUR(totFatt);
-  pivotTotalOpzAmt.textContent = fmtEUR(totOpzAmt);
-
-  if (!rows.length){
-    pivotBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Nessuna pratica OK o OPZIONE nel perimetro selezionato.</td></tr>`;
-    return;
+  const tot = doc.getNumberOfPages();
+  for (let i=1;i<=tot;i++){
+    doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(8).setTextColor(93,107,120);
+    doc.text(doc.splitTextToSize(pdfTxt(`E2K Distribution - ${g.nome}`),140)[0], M, 290); doc.text(`Pagina ${i} di ${tot}`, W-M, 290, {align:"right"});
   }
-
-  rows.forEach(r => {
-    const tr = document.createElement("tr");
-
-    const tdD = document.createElement("td");
-    tdD.textContent = r.dealer;
-    tdD.style.fontWeight = "600";
-    tr.appendChild(tdD);
-
-    const tdC = document.createElement("td");
-    tdC.className = "num mono";
-    tdC.textContent = String(r.okCount);
-    tr.appendChild(tdC);
-
-    const tdT = document.createElement("td");
-    tdT.className = "num mono";
-    tdT.textContent = fmtEUR(r.okTotal);
-    tr.appendChild(tdT);
-
-    const tdOC = document.createElement("td");
-    tdOC.className = "num mono";
-    tdOC.textContent = r.opzCount ? String(r.opzCount) : "—";
-    if (r.opzCount) tdOC.style.color = "var(--opz)";
-    tr.appendChild(tdOC);
-
-    const tdOT = document.createElement("td");
-    tdOT.className = "num mono";
-    tdOT.textContent = r.opzCount ? fmtEUR(r.opzTotal) : "—";
-    if (r.opzCount) tdOT.style.color = "var(--opz)";
-    tr.appendChild(tdOT);
-
-    const tdW = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = "btn btn-sm btn-wa";
-    btn.textContent = "Invia WhatsApp";
-    btn.addEventListener("click", () => sendWhatsAppPivot(r.dealer, r.okCount, r.okTotal, r.opzCount, r.opzTotal));
-    tdW.appendChild(btn);
-    tr.appendChild(tdW);
-
-    pivotBody.appendChild(tr);
-  });
+  return doc;
 }
 
-function sendWhatsAppPivot(dealerName, okCount, okTotal, opzCount, opzTotal){
-  const mese = capFirst(monthLabel || currentMonthIt() || "");
-  const okTotalTxt = fmtEUR(okTotal);
-
-  let text =
-`Ciao!
-È stata inviata la rendicontazione Acea per il mese di ${mese},
-hai prodotto ${okCount} contratti.
-Hai generato un totale di ${okTotalTxt}.`;
-
-  if (opzCount > 0){
-    text += `\nInoltre hai ${opzCount} opzioni per un importo di ${fmtEUR(opzTotal)}.`;
-  }
-  text += `\nAl tuo indirizzo mail trovi la fattura`;
-
-  const url = "https://wa.me/?text=" + encodeURIComponent(text);
-  window.open(url, "_blank", "noopener");
-}
-
-/* =========================
-   APPLY FILTERS
-   ========================= */
-function applyFilters(){
-  const am = amFilter.value.trim();
-  const allowedDealers = getDealersAllowedByAm(am);
-  const dealerSetActive = selectedDealers.size ? selectedDealers : null;
-  const stSet = selectedStatusSet();
-
-  filteredRows = rawRows.filter(r => {
-    const rAm = getStr(r,"AM");
-    const rDealer = getStr(r,"DEALER");
-
-    if (am && rAm !== am) return false;
-    if (am && !allowedDealers.has(rDealer)) return false;
-
-    if (dealerSetActive && !dealerSetActive.has(rDealer)) return false;
-
-    const st = normStatus(getCell(r,"STATO"));
-    if (!anyStatusSelected()) return false;
-    if (!statusAllowed(st, stSet)) return false;
-
-    return true;
-  });
-
-  statFiltered.textContent = filteredRows.length;
-  statTotal.textContent = fmtEUR(computeTotal(filteredRows));
-  statOk.textContent = String(countByStatus(filteredRows,"OK"));
-  statOpz.textContent = String(countOpzioniScope(filteredRows));
-
-  renderTable();
-  buildPivotOk();
-  updateEmailButtonState();
-  updateBulkButtonState();
-  refreshEmailDirectory(false);
-}
-
-/* =========================
-   EXPORT STYLED
-   ========================= */
-function buildExportAoA(rows){
-  const aoa = [];
-  aoa.push(DESIRED_COLUMNS.slice());
-
-  rows.forEach(r => {
-    const line = DESIRED_COLUMNS.map(col => {
-      if (col === "Compenso") return getCompenso(r);
-      const v = getCell(r,col);
-      return (v === undefined || v === null) ? "" : v;
-    });
-    aoa.push(line);
-  });
-
-  const total = computeTotal(rows);
-  const totalRow = Array(DESIRED_COLUMNS.length).fill("");
-  totalRow[0] = "TOTALE COMPENSI";
-  totalRow[DESIRED_COLUMNS.indexOf("Compenso")] = total;
-  aoa.push(totalRow);
-
-  return aoa;
-}
-
-function exportXlsx(rows, filename, opzRows){
-  if (!rows.length) return;
-
-  const aoa = buildExportAoA(rows);
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-  const compIdx = DESIRED_COLUMNS.indexOf("Compenso");
-  const lastRow = aoa.length;
-
-  ws["!cols"] = DESIRED_COLUMNS.map((_,i)=> ({ wch: (i === compIdx ? 21 : 13) }));
-
-  const headerGrey = {
-    fill: { patternType:"solid", fgColor:{ rgb:"BFBFBF" } },
-    font: { bold:true, color:{ rgb:"000000" } },
-    alignment: { horizontal:"center", vertical:"center", wrapText:true },
-    border: {
-      top:{style:"thin", color:{rgb:"A0A0A0"}},
-      bottom:{style:"thin", color:{rgb:"A0A0A0"}},
-      left:{style:"thin", color:{rgb:"A0A0A0"}},
-      right:{style:"thin", color:{rgb:"A0A0A0"}}
-    }
-  };
-
-  const compYellow = {
-    fill: { patternType:"solid", fgColor:{ rgb:"FFFF00" } },
-    font: { color:{ rgb:"000000" } },
-    alignment: { horizontal:"right", vertical:"center" },
-    border: {
-      top:{style:"thin", color:{rgb:"C0C0C0"}},
-      bottom:{style:"thin", color:{rgb:"C0C0C0"}},
-      left:{style:"thin", color:{rgb:"C0C0C0"}},
-      right:{style:"thin", color:{rgb:"C0C0C0"}}
-    }
-  };
-
-  const textCell = {
-    alignment: { vertical:"center", wrapText:false },
-    border: {
-      top:{style:"thin", color:{rgb:"E0E0E0"}},
-      bottom:{style:"thin", color:{rgb:"E0E0E0"}},
-      left:{style:"thin", color:{rgb:"E0E0E0"}},
-      right:{style:"thin", color:{rgb:"E0E0E0"}}
-    }
-  };
-
-  for (let c=0; c<DESIRED_COLUMNS.length; c++){
-    const addr = XLSX.utils.encode_cell({ r:0, c });
-    if (!ws[addr]) continue;
-    ws[addr].s = (c === compIdx) ? compYellow : headerGrey;
-  }
-
-  for (let r=2; r<=lastRow; r++){
-    for (let c=0; c<DESIRED_COLUMNS.length; c++){
-      const addr = XLSX.utils.encode_cell({ r:r-1, c });
-      const cell = ws[addr];
-      if (!cell) continue;
-
-      if (c === compIdx){
-        cell.t = (typeof cell.v === "number") ? "n" : cell.t;
-        cell.z = '#,##0.00';
-        cell.s = compYellow;
-      } else {
-        cell.s = textCell;
-      }
-    }
-  }
-
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Rendicontazione");
-
-  /* secondo foglio col dettaglio opzioni, se il negozio ne ha */
-  if (opzRows && opzRows.length){
-    const head = ["NUMERO CASO","CLIENTE","OGGETTO","DATA","SOTTO AGENZIA","COMPENSO"];
-    const oaoa = [head];
-    opzRows.forEach(o => oaoa.push([
-      o.caso ?? "", o.cliente ?? "", o.oggetto ?? "", o.data ?? "", o.sottoAgenzia ?? "",
-      Number(o.compenso) || 0
-    ]));
-    const tot = opzRows.reduce((a,o)=>a + (Number(o.compenso)||0), 0);
-    const totRow = Array(head.length).fill("");
-    totRow[0] = "TOTALE OPZIONI";
-    totRow[head.length-1] = tot;
-    oaoa.push(totRow);
-
-    const ws2 = XLSX.utils.aoa_to_sheet(oaoa);
-    ws2["!cols"] = [{wch:14},{wch:28},{wch:34},{wch:12},{wch:30},{wch:14}];
-    for (let c=0; c<head.length; c++){
-      const a = XLSX.utils.encode_cell({ r:0, c });
-      if (ws2[a]) ws2[a].s = headerGrey;
-    }
-    for (let r=1; r<oaoa.length; r++){
-      const a = XLSX.utils.encode_cell({ r, c:head.length-1 });
-      if (ws2[a]){ ws2[a].z = '#,##0.00'; ws2[a].s = compYellow; }
-    }
-    XLSX.utils.book_append_sheet(wb, ws2, "Opzioni");
-  }
-
-  XLSX.writeFile(wb, filename);
-}
-
-function buildDealerFilename(dealer){
-  const m = monthLabel || currentMonthIt();
-  const dealerSafe = safeName(dealer).slice(0, 60);
-  return `rendicontazione ${BRAND_LABEL} ${m} (${dealerSafe}).xlsx`;
-}
-
-/* =========================
-   EMAIL FLOW
-   ========================= */
-function updateEmailButtonState(){
-  const dealer = getSelectedSingleDealer();
-  const to = String(emailTo.value ?? "").trim();
-  const can = !!dealer && isValidEmail(to) && filteredRows.length > 0;
-  btnEmailDealer.disabled = !can;
-}
-
-function openMailtoMinimal(dealerName, recipientEmail, rowsForDealer){
-  const mese = capFirst(monthLabel || currentMonthIt());
-
-  const okCount = countByStatus(rowsForDealer, "OK");
-  const okTotal = sumByStatus(rowsForDealer, "OK");
-  const opz = opzioniDealer(dealerName, rowsForDealer);
-  const opzCount = opz.count;
-  const opzTotal = opz.total;
-
-  let body =
+/* ============ TESTI ============ */
+const righeBrand = g => BRANDS.filter(b => g.brand[b.id]).map(b => `- ${b.nome}: ${contratti(g.brand[b.id].n)}, ${eur(g.brand[b.id].tot)}`).join("\n");
+const oggetto = g => `Rendicontazione ${periodo()} - ${g.nome}`;
+const testoMail = g =>
 `Ciao,
 
-in allegato la rendicontazione contratti del negozio:
-- DEALER: ${dealerName}
-- Totale pratiche OK: ${okCount}
-- Totale compensi: ${fmtEUR(okTotal)}`;
+in allegato la rendicontazione di ${periodo()} del negozio ${g.nome}.
 
-  if (opzCount > 0){
-    body += `
-- Totale opzioni: ${opzCount}
-- Importo totale opzioni: ${fmtEUR(opzTotal)}`;
-  }
+${righeBrand(g)}
 
-  body += `
+Totale contratti: ${g.n}
+Totale compensi: ${eur(g.tot)}
 
-In allegato il dettaglio delle pratiche che ti chiedo di verificare.
+Nel PDF trovi il dettaglio delle pratiche, separato per brand, che ti chiedo di verificare.
 La fattura verrà emessa in questi giorni tenendo conto di questa produzione. Dovesse mancare qualcosa ti chiedo di segnalarmelo oggi altrimenti verrà inserito nella prossima rendicontazione.
 
 Grazie
 `;
-
-  const subject = `Rendicontazione ${BRAND_LABEL} ${mese} – ${dealerName}`;
-  const url = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  window.location.href = url;
-}
-
-function emailFlowForDealer(dealer){
-  const to = String(dealerEmailMap[dealer] ?? "").trim();
-  if (!dealer || !isValidEmail(to)){
-    alert(`Email mancante o non valida per: ${dealer}`);
-    return;
-  }
-
-  const stSet = selectedStatusSet();
-  const amMain = amFilter.value.trim();
-
-  const rowsForDealer = rawRows.filter(r => {
-    const rDealer = getStr(r,"DEALER");
-    if (rDealer !== dealer) return false;
-
-    const st = normStatus(getCell(r,"STATO"));
-    if (!anyStatusSelected()) return false;
-    if (!statusAllowed(st, stSet)) return false;
-
-    if (amMain){
-      const rAm = getStr(r,"AM");
-      if (rAm !== amMain) return false;
-    }
-    return true;
-  });
-
-  if (!rowsForDealer.length){
-    alert(`Nessuna riga per ${dealer} con gli stati selezionati.`);
-    return;
-  }
-  if (!haCompensi(dealer, rowsForDealer)){
-    alert(`${dealer} non ha compensi questo mese.\nNessun file e nessuna mail.`);
-    return;
-  }
-
-  const filename = buildDealerFilename(dealer);
-  exportXlsx(rowsForDealer, filename, opzioniDealer(dealer, rowsForDealer).rows);
-  setTimeout(() => openMailtoMinimal(dealer, to, rowsForDealer), 350);
-}
-
-function emailFlowForSelectedDealer(){
-  const dealer = getSelectedSingleDealer();
-  const to = String(emailTo.value ?? "").trim();
-  if (!dealer || !isValidEmail(to)){
-    alert("Seleziona 1 negozio (un chip) e verifica l'email.");
-    return;
-  }
-
-  const rowsForDealer = filteredRows.filter(r => getStr(r,"DEALER") === dealer);
-  if (!rowsForDealer.length){
-    alert("Nessuna riga per il negozio selezionato con i filtri attuali.");
-    return;
-  }
-  if (!haCompensi(dealer, rowsForDealer)){
-    alert(`${dealer} non ha compensi questo mese.\nNessun file e nessuna mail.`);
-    return;
-  }
-
-  const filename = buildDealerFilename(dealer);
-  exportXlsx(rowsForDealer, filename, opzioniDealer(dealer, rowsForDealer).rows);
-  setTimeout(() => openMailtoMinimal(dealer, to, rowsForDealer), 350);
-}
-
-/* =========================
-   REGOLA: niente file/mail a chi non ha compensi
-   Un negozio riceve qualcosa solo se ha prodotto almeno un servizio
-   pagato: pratiche OK o opzioni con importo > 0.
-   ========================= */
-function compensiDealer(dealer, rows){
-  return sumByStatus(rows, "OK") + opzioniDealer(dealer, rows).total;
-}
-
-function haCompensi(dealer, rows){
-  return compensiDealer(dealer, rows) > 0;
-}
-
-function avvisoSenzaCompensi(nomi){
-  if (!nomi.length) return "";
-  return `Negozi senza compensi (nessun file e nessuna mail): ${nomi.length}\n- ` + nomi.join("\n- ");
-}
-
-/* =========================
-   BULK DOWNLOAD
-   ========================= */
-function updateBulkButtonState(){
-  const am = amFilter.value.trim();
-  btnBulkDownload.disabled = !am;
-}
-
-async function bulkDownloadAllDealersForAm(){
-  const am = amFilter.value.trim();
-  if (!am){
-    alert("Seleziona un AM per scaricare tutti i suoi negozi.");
-    return;
-  }
-
-  const allowed = Array.from(getDealersAllowedByAm(am)).sort((a,b)=>a.localeCompare(b,"it"));
-  const stSet = selectedStatusSet();
-
-  const baseRows = rawRows.filter(r => {
-    const rAm = getStr(r,"AM");
-    if (rAm !== am) return false;
-    const st = normStatus(getCell(r,"STATO"));
-    if (!anyStatusSelected()) return false;
-    if (!statusAllowed(st, stSet)) return false;
-    return true;
-  });
-
-  let created = 0;
-  const senza = [];
-
-  for (let i=0; i<allowed.length; i++){
-    const dealer = allowed[i];
-    const rowsForDealer = baseRows.filter(r => getStr(r,"DEALER") === dealer);
-    if (!rowsForDealer.length) continue;
-    if (!haCompensi(dealer, rowsForDealer)){ senza.push(dealer); continue; }
-
-    const filename = buildDealerFilename(dealer);
-    exportXlsx(rowsForDealer, filename, opzioniDealer(dealer, rowsForDealer).rows);
-    created++;
-
-    await new Promise(res => setTimeout(res, 260));
-  }
-
-  const msg = created
-    ? `Creati ${created} file (uno per negozio).`
-    : "Nessun file creato: non ci sono negozi con compensi per l'AM con gli stati selezionati.";
-  alert(senza.length ? msg + "\n\n" + avvisoSenzaCompensi(senza) : msg);
-}
-
-/* =========================
-   EMAIL DIRECTORY
-   ========================= */
-function getDealerToAmMap(){
-  const map = new Map();
-  rawRows.forEach(r => {
-    const dealer = getStr(r,"DEALER");
-    const am = getStr(r,"AM");
-    if (!dealer) return;
-    if (!map.has(dealer)) map.set(dealer, am || "");
-  });
-  return map;
-}
-
-function refreshEmailDirectory(scrollTop=true){
-  if (!rawRows.length){
-    edTot.textContent = "0";
-    edWith.textContent = "0";
-    edMissing.textContent = "0";
-    edBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Importa un file per gestire la rubrica.</td></tr>`;
-    return;
-  }
-
-  const dealerToAm = getDealerToAmMap();
-  const amScope = edAmFilter.value.trim();
-  const allowed = getDealersAllowedByAm(amScope);
-  const q = String(edSearch.value ?? "").trim().toLowerCase();
-  const onlyMissing = !!edOnlyMissing.checked;
-
-  const list = Array.from(allowed).map(dealer => ({
-    dealer,
-    am: dealerToAm.get(dealer) || "",
-    email: String(dealerEmailMap[dealer] ?? "").trim()
-  }))
-  .filter(x => !q || x.dealer.toLowerCase().includes(q))
-  .filter(x => !onlyMissing || !isValidEmail(x.email))
-  .sort((a,b)=>a.dealer.localeCompare(b.dealer,"it"));
-
-  const total = Array.from(allowed).length;
-  const withEmail = Array.from(allowed).filter(d => isValidEmail(String(dealerEmailMap[d] ?? "").trim())).length;
-  const missing = Math.max(0, total - withEmail);
-
-  edTot.textContent = String(total);
-  edWith.textContent = String(withEmail);
-  edMissing.textContent = String(missing);
-
-  if (!list.length){
-    edBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Nessun negozio nel perimetro attuale.</td></tr>`;
-    return;
-  }
-
-  const prevScroll = edBody.parentElement?.scrollTop ?? 0;
-  edBody.innerHTML = "";
-
-  list.forEach(item => {
-    const tr = document.createElement("tr");
-
-    const tdD = document.createElement("td");
-    tdD.textContent = item.dealer;
-    tdD.style.fontWeight = "600";
-    tr.appendChild(tdD);
-
-    const tdA = document.createElement("td");
-    tdA.textContent = item.am || "—";
-    tr.appendChild(tdA);
-
-    const tdE = document.createElement("td");
-    const inp = document.createElement("input");
-    inp.type = "email";
-    inp.className = "form-control form-control-sm";
-    inp.placeholder = "email negozio…";
-    inp.value = item.email;
-    inp.style.minWidth = "240px";
-    tdE.appendChild(inp);
-    tr.appendChild(tdE);
-
-    const tdS = document.createElement("td");
-    const ok = isValidEmail(item.email);
-    tdS.innerHTML = ok
-      ? `<span class="pill-ok">OK</span>`
-      : `<span class="pill-missing">MANCANTE</span>`;
-    tr.appendChild(tdS);
-
-    const tdAct = document.createElement("td");
-    const btnSave = document.createElement("button");
-    btnSave.className = "btn btn-sm btn-outline-primary me-2";
-    btnSave.textContent = "Salva";
-    btnSave.disabled = !isValidEmail(inp.value);
-
-    const btnDel = document.createElement("button");
-    btnDel.className = "btn btn-sm btn-outline-secondary me-2";
-    btnDel.textContent = "Rimuovi";
-    btnDel.disabled = !item.email;
-
-    const btnMail = document.createElement("button");
-    btnMail.className = "btn btn-sm btn-tiffany";
-    btnMail.textContent = "Excel + Mail";
-    btnMail.disabled = !isValidEmail(inp.value);
-
-    inp.addEventListener("input", () => {
-      btnSave.disabled = !isValidEmail(inp.value);
-      btnMail.disabled = !isValidEmail(inp.value);
-    });
-
-    btnSave.addEventListener("click", () => {
-      const v = String(inp.value ?? "").trim();
-      if (!isValidEmail(v)){ alert("Email non valida."); return; }
-      dealerEmailMap[item.dealer] = v;
-      saveDealerEmailMap();
-      if (getSelectedSingleDealer() === item.dealer) syncEmailFromDealerSelection();
-      refreshEmailDirectory(false);
-      alert(`Email salvata per: ${item.dealer}`);
-    });
-
-    btnDel.addEventListener("click", () => {
-      if (dealerEmailMap[item.dealer]) delete dealerEmailMap[item.dealer];
-      saveDealerEmailMap();
-      if (getSelectedSingleDealer() === item.dealer) syncEmailFromDealerSelection();
-      refreshEmailDirectory(false);
-      alert(`Email rimossa per: ${item.dealer}`);
-    });
-
-    btnMail.addEventListener("click", () => {
-      dealerEmailMap[item.dealer] = String(inp.value ?? "").trim();
-      saveDealerEmailMap();
-      emailFlowForDealer(item.dealer);
-    });
-
-    tdAct.appendChild(btnSave);
-    tdAct.appendChild(btnDel);
-    tdAct.appendChild(btnMail);
-    tr.appendChild(tdAct);
-
-    edBody.appendChild(tr);
-  });
-
-  if (!scrollTop) {
-    edBody.parentElement.scrollTop = prevScroll;
-  } else {
-    edBody.parentElement.scrollTop = 0;
-  }
-}
-
-/* =========================
-   MODALE SELEZIONE NEGOZI
-   ========================= */
-let dmCurrentList = []; // { dealer, am, email, checked }
-
-function openDealerModal(){
-  const am = amFilter.value.trim();
-  const allowed = Array.from(getDealersAllowedByAm(am)).sort((a,b)=>a.localeCompare(b,"it"));
-  const dealerToAm = getDealerToAmMap();
-
-  const hasPrev = selectedDealers.size > 0;
-  dmCurrentList = allowed.map(d => ({
-    dealer: d,
-    am: dealerToAm.get(d) || "",
-    email: String(dealerEmailMap[d] || "").trim(),
-    checked: hasPrev ? selectedDealers.has(d) : true
-  }));
-
-  dmAmLabel.textContent = am || "Tutti";
-  dmSearch.value = "";
-  renderDealerModal();
-  dealerModal.classList.add("active");
-}
-
-function closeDealerModal(){ dealerModal.classList.remove("active"); }
-
-function renderDealerModal(){
-  const q = String(dmSearch.value || "").trim().toLowerCase();
-  const filtered = dmCurrentList.filter(x => !q || x.dealer.toLowerCase().includes(q));
-
-  dmBody.innerHTML = "";
-  if (!filtered.length){
-    dmBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">Nessun negozio trovato.</td></tr>`;
-  } else {
-    filtered.forEach(item => {
-      const tr = document.createElement("tr");
-
-      const tdC = document.createElement("td");
-      const chk = document.createElement("input");
-      chk.type = "checkbox";
-      chk.className = "form-check-input dm-row-check";
-      chk.checked = item.checked;
-      chk.dataset.dealer = item.dealer;
-      chk.addEventListener("change", () => {
-        const found = dmCurrentList.find(x => x.dealer === item.dealer);
-        if (found) found.checked = !!chk.checked;
-        updateDmCount();
-      });
-      tdC.appendChild(chk);
-      tr.appendChild(tdC);
-
-      const td1 = document.createElement("td");
-      td1.textContent = item.dealer;
-      td1.style.fontWeight = "600";
-      tr.appendChild(td1);
-
-      const td2 = document.createElement("td");
-      td2.textContent = item.am || "—";
-      tr.appendChild(td2);
-
-      const td3 = document.createElement("td");
-      td3.innerHTML = isValidEmail(item.email)
-        ? escapeHtml(item.email)
-        : `<span class="pill-missing">MANCANTE</span>`;
-      tr.appendChild(td3);
-
-      dmBody.appendChild(tr);
-    });
-  }
-  updateDmCount();
-}
-
-function updateDmCount(){
-  const tot = dmCurrentList.length;
-  const sel = dmCurrentList.filter(x => x.checked).length;
-  dmCount.textContent = String(sel);
-  dmTot.textContent = String(tot);
-  dmMaster.checked = (sel === tot && tot > 0);
-  dmMaster.indeterminate = (sel > 0 && sel < tot);
-}
-
-function setAllDmSelection(value){
-  dmCurrentList.forEach(x => { x.checked = !!value; });
-  renderDealerModal();
-}
-
-function invertDmSelection(){
-  dmCurrentList.forEach(x => { x.checked = !x.checked; });
-  renderDealerModal();
-}
-
-function confirmDealerModal(){
-  const picked = dmCurrentList.filter(x => x.checked).map(x => x.dealer);
-
-  // Se tutti spuntati -> equivale a "nessun filtro" -> svuoto la set per coerenza
-  if (picked.length === dmCurrentList.length){
-    selectedDealers.clear();
-  } else {
-    selectedDealers = new Set(picked);
-  }
-  renderDealerChips();
-  applyFilters();
-  closeDealerModal();
-}
-
-btnShowSelected.addEventListener("click", openDealerModal);
-dealerModalClose.addEventListener("click", closeDealerModal);
-dmCancel.addEventListener("click", closeDealerModal);
-dmConfirm.addEventListener("click", confirmDealerModal);
-dmAll.addEventListener("click", () => setAllDmSelection(true));
-dmNone.addEventListener("click", () => setAllDmSelection(false));
-dmInvert.addEventListener("click", invertDmSelection);
-dmMaster.addEventListener("change", () => setAllDmSelection(dmMaster.checked));
-dmSearch.addEventListener("input", () => {
-  clearTimeout(window.__dmT);
-  window.__dmT = setTimeout(renderDealerModal, 120);
-});
-
-/* =========================
-   BULK SEND VIA SERVER LOCALE
-   ========================= */
-let serverOnline = false;
-let bulkAbort = false;
-
-async function checkServerStatus(){
+const testoWa = g =>
+`Ciao!
+Ecco il riepilogo della rendicontazione di ${periodo()} per ${g.nome}:
+${righeBrand(g)}
+Totale: ${contratti(g.n)}, ${eur(g.tot)}.
+Al tuo indirizzo mail trovi il PDF con il dettaglio.`;
+
+/* ============ INVIO ============ */
+async function chiama(path, body, ms=90000){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try{
-    const ctrl = new AbortController();
-    const t = setTimeout(()=>ctrl.abort(), 1200);
-    const r = await fetch(`${SERVER_URL}/api/health`, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (!r.ok) throw new Error("health failed");
-    const j = await r.json();
-    serverOnline = !!j?.ok;
-    serverStatus.classList.toggle("online", serverOnline);
-    serverStatus.classList.toggle("offline", !serverOnline);
-    serverStatus.classList.remove("empty");
-    serverStatusTxt.textContent = serverOnline
-      ? `online (${j?.smtp?.from || "SMTP ok"})`
-      : "online (SMTP non configurato)";
-  } catch(e){
-    serverOnline = false;
-    serverStatus.classList.remove("online");
-    serverStatus.classList.add("offline");
-    serverStatus.classList.remove("empty");
-    serverStatusTxt.textContent = "offline – avvia il server (npm start)";
-  }
-  updateBulkSendMailButton();
+    const r = await fetch(SERVER+path, body ? { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body), signal:c.signal } : { signal:c.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "errore "+r.status);
+    return j;
+  } finally { clearTimeout(t); }
 }
-
-function updateBulkSendMailButton(){
-  btnBulkSendMail.disabled = !(serverOnline && rawRows.length > 0);
+async function controllaServer(){
+  try{ const j = await chiama("/api/health", null, 2500); serverOn = j.versione >= 2; serverFrom = j.from || ""; $("server").textContent = serverOn ? `Invio mail: attivo (${serverFrom})` : "Invio mail: server da riavviare"; }
+  catch{ serverOn = false; $("server").textContent = "Invio mail: spento"; }
+  $("server").classList.toggle("on", serverOn);
 }
+const spedisci = (g, to, prova) => chiama("/api/send", { to, subject:(prova?"[PROVA] ":"")+oggetto(g), text:testoMail(g), filename:nomePdf(g), pdf:creaPdf(g).output("datauristring").split(",").pop() });
 
-/* Calcola l'elenco invii in base ai filtri attivi
-   (AM, dealer selezionati, stati selezionati). */
-function computeBulkPreviewItems(){
-  const stSet = selectedStatusSet();
-  const am = amFilter.value.trim();
-  const allowedDealers = getDealersAllowedByAm(am);
-  const dealerSetActive = selectedDealers.size ? selectedDealers : null;
-
-  const scope = rawRows.filter(r => {
-    const rAm = getStr(r,"AM");
-    const rDealer = getStr(r,"DEALER");
-    if (am && rAm !== am) return false;
-    if (am && !allowedDealers.has(rDealer)) return false;
-    if (dealerSetActive && !dealerSetActive.has(rDealer)) return false;
-    const st = normStatus(getCell(r,"STATO"));
-    if (!statusAllowed(st, stSet)) return false;
-    return true;
-  });
-
-  const byDealer = new Map();
-  scope.forEach(r => {
-    const dealer = getStr(r,"DEALER");
-    if (!dealer) return;
-    if (!byDealer.has(dealer)) byDealer.set(dealer, []);
-    byDealer.get(dealer).push(r);
-  });
-
-  const items = [];
-  Array.from(byDealer.keys())
-    .sort((a,b)=>a.localeCompare(b,"it"))
-    .forEach(dealer => {
-      const rs = byDealer.get(dealer);
-      const okCount = countByStatus(rs, "OK");
-      const okTotal = sumByStatus(rs, "OK");
-      const opz = opzioniDealer(dealer, rs);
-      const opzCount = opz.count;
-      const opzTotal = opz.total;
-      const email = String(dealerEmailMap[dealer] || "").trim();
-
-      const rowsOut = rs.map(r => {
-        const out = {};
-        DESIRED_COLUMNS.forEach(col => {
-          out[col] = (col === "Compenso") ? getCompenso(r) : getCell(r, col);
-        });
-        return out;
-      });
-
-      items.push({
-        dealer, email,
-        okCount, okTotal, opzCount, opzTotal,
-        rows: rowsOut,
-        opzRows: opz.rows,
-        emailValid: isValidEmail(email),
-        conCompensi: (okTotal + opzTotal) > 0
-      });
-    });
-
-  return items;
+let daInviare = [];
+async function apriInvio(lista){
+  await controllaServer();
+  const conMail = lista.filter(emailDi), senzaMail = lista.filter(g => !emailDi(g));
+  daInviare = conMail;
+  const mancanti = BRANDS.filter(b => !file[b.id]).map(b => b.nome), mesi = new Set(Object.values(file).map(f => f.mese+f.anno));
+  const zero = visibili().filter(g => !pagato(g)), rif = conMail.filter(giaInviata);
+  const doppie = {}; conMail.forEach(g => (doppie[emailDi(g).toLowerCase()] = doppie[emailDi(g).toLowerCase()] || []).push(g.nome));
+  const note = [];
+  if (!serverOn) note.push(["ko",'Il programma di invio è spento. Apri "AVVIA SERVER" e riprova. Se Chrome chiede di accedere ad altre app o servizi su questo dispositivo, premi Consenti.']);
+  if (mancanti.length) note.push(["wa",`Non hai caricato ${mancanti.join(" e ")}: le mail partirebbero senza quella produzione.`]);
+  if (mesi.size > 1) note.push(["ko","I file caricati sono di mesi diversi. Controlla prima di inviare."]);
+  if (rif.length) note.push(["wa",`Hanno già ricevuto la mail di ${periodo()}: ${rif.map(g=>g.nome).join(", ")}.`]);
+  Object.entries(doppie).filter(([,n]) => n.length>1).forEach(([m,n]) => note.push(["wa",`Stessa email (${m}) per più negozi: ${n.join(", ")}.`]));
+  if (senzaMail.length) note.push(["ko",`Senza email, non ricevono la mail: ${senzaMail.length}`, senzaMail]);
+  if (zero.length && lista.length > 1) note.push(["wa",`Senza compensi, esclusi: ${zero.length}`, zero]);
+  $("dTitle").textContent = `Rendicontazione ${periodo()}: ${conMail.length} mail da inviare`;
+  $("dBody").innerHTML = note.map(([c,t,l]) => l ? `<details class="note ${c}"><summary>${esc(t)}</summary>${l.map(g=>esc(g.nome)).join("<br>")}</details>` : `<div class="note ${c}">${esc(t)}</div>`).join("")
+    + (conMail.length ? `<div class="tw" style="max-height:40vh"><table><thead><tr><th>Negozio</th><th>Email</th><th class="n">Contratti</th><th class="n">Compenso</th></tr></thead><tbody>${conMail.map(g => `<tr><td>${esc(g.nome)}</td><td>${esc(emailDi(g))}</td><td class="n">${g.n}</td><td class="n">${eur(g.tot)}</td></tr>`).join("")}</tbody></table></div>` : "");
+  $("dGo").hidden = false; $("dGo").textContent = `Invia ${conMail.length} mail`; $("dGo").disabled = !serverOn || !conMail.length || mesi.size > 1;
+  $("dTest").hidden = false; $("dTest").disabled = !serverOn || !serverFrom || !conMail.length; $("dTest").textContent = "Manda una prova a me";
+  $("dClose").textContent = "Annulla"; if (!$("dlg").open) $("dlg").showModal();
 }
-
-function openBulkModal(items){
-  bulkAbort = false;
-  bulkModal.classList.add("active");
-  bulkModalTitle.textContent = "Anteprima invio massivo";
-  bulkStepPreview.style.display = "block";
-  bulkStepSending.style.display = "none";
-  bulkBtnSend.style.display = "inline-block";
-  bulkBtnCancel.style.display = "inline-block";
-  bulkBtnClose.style.display = "none";
-  bulkFootHint.textContent = `Mese: ${capFirst(monthLabel || currentMonthIt() || "—")} · Mittente: dal server locale.`;
-
-  items.forEach(x => { x.inviabile = x.emailValid && x.conCompensi; });
-  /* i negozi senza compensi in fondo all'elenco */
-  items.sort((a,b) => (b.conCompensi - a.conCompensi) || a.dealer.localeCompare(b.dealer,"it"));
-  const ready = items.filter(x => x.inviabile);
-  const noMail = items.filter(x => x.conCompensi && !x.emailValid);
-  const senza = items.filter(x => !x.conCompensi);
-  const totOk = items.reduce((a,x)=>a + x.okCount, 0);
-  const totFatt = items.reduce((a,x)=>a + x.okTotal, 0);
-
-  bpTot.textContent = String(items.length);
-  bpReady.textContent = String(ready.length);
-  bpNoMail.textContent = String(noMail.length);
-  bpNoComp.textContent = String(senza.length);
-  bpNoCompList.style.display = senza.length ? "block" : "none";
-  bpNoCompList.innerHTML = senza.length
-    ? `<strong>Senza compensi, non riceveranno né file né mail (${senza.length}):</strong> `
-      + senza.map(x => escapeHtml(x.dealer)).join(", ")
-    : "";
-  bpOk.textContent = String(totOk);
-  bpTotal.textContent = fmtEUR(totFatt);
-
-  bpBody.innerHTML = "";
-  if (!items.length){
-    bpBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Nessun negozio nel perimetro attuale.</td></tr>`;
-    bulkBtnSend.disabled = true;
-    bpSelected.textContent = "0";
-    bpSelectedOf.textContent = "0";
-    return;
-  }
-
-  items.forEach((it, idx) => {
-    it._selected = it.inviabile;
-
-    const tr = document.createElement("tr");
-    if (!it.inviabile) tr.classList.add("row-warn");
-    if (!it.conCompensi) tr.style.opacity = ".6";
-    tr.dataset.idx = String(idx);
-
-    const tdC = document.createElement("td");
-    const chk = document.createElement("input");
-    chk.type = "checkbox";
-    chk.className = "form-check-input bp-row-check";
-    chk.checked = it.inviabile;
-    chk.disabled = !it.inviabile;
-    chk.dataset.idx = String(idx);
-    tdC.appendChild(chk);
-    tr.appendChild(tdC);
-
-    const td1 = document.createElement("td");
-    td1.textContent = it.dealer;
-    td1.style.fontWeight = "600";
-    tr.appendChild(td1);
-
-    const td2 = document.createElement("td");
-    td2.innerHTML = it.emailValid
-      ? escapeHtml(it.email)
-      : `<span class="pill-missing">MANCANTE</span>`;
-    tr.appendChild(td2);
-
-    const td3 = document.createElement("td");
-    td3.className = "num mono";
-    td3.textContent = String(it.okCount);
-    tr.appendChild(td3);
-
-    const td4 = document.createElement("td");
-    td4.className = "num mono";
-    td4.textContent = fmtEUR(it.okTotal);
-    tr.appendChild(td4);
-
-    const td5 = document.createElement("td");
-    td5.className = "num mono";
-    td5.textContent = it.opzCount ? String(it.opzCount) : "—";
-    if (it.opzCount) td5.style.color = "var(--opz)";
-    tr.appendChild(td5);
-
-    const td6 = document.createElement("td");
-    td6.className = "num mono";
-    td6.textContent = it.opzCount ? fmtEUR(it.opzTotal) : "—";
-    if (it.opzCount) td6.style.color = "var(--opz)";
-    tr.appendChild(td6);
-
-    const td7 = document.createElement("td");
-    td7.innerHTML = !it.conCompensi
-      ? `<span class="pill-missing">SENZA COMPENSI</span>`
-      : it.emailValid
-        ? `<span class="pill-ok">PRONTO</span>`
-        : `<span class="pill-missing">SALTATO</span>`;
-    tr.appendChild(td7);
-
-    bpBody.appendChild(tr);
-  });
-
-  bpBody.querySelectorAll(".bp-row-check").forEach(chk => {
-    chk.addEventListener("change", () => {
-      const idx = Number(chk.dataset.idx);
-      if (currentBulkItems[idx]) currentBulkItems[idx]._selected = !!chk.checked;
-      updateBulkSelectedCount();
-    });
-  });
-
-  updateBulkSelectedCount();
-}
-
-function updateBulkSelectedCount(){
-  const items = currentBulkItems || [];
-  const ready = items.filter(x => x.inviabile);
-  const selected = ready.filter(x => x._selected).length;
-  bpSelected.textContent = String(selected);
-  bpSelectedOf.textContent = String(ready.length);
-  bulkBtnSend.disabled = (selected === 0);
-  if (bpMasterCheck){
-    bpMasterCheck.checked = (selected === ready.length && ready.length > 0);
-    bpMasterCheck.indeterminate = (selected > 0 && selected < ready.length);
-  }
-}
-
-function setAllBulkSelection(value){
-  (currentBulkItems || []).forEach((it, idx) => {
-    if (!it.inviabile) return;
-    it._selected = !!value;
-    const chk = bpBody.querySelector(`.bp-row-check[data-idx="${idx}"]`);
-    if (chk) chk.checked = !!value;
-  });
-  updateBulkSelectedCount();
-}
-
-function closeBulkModal(){
-  bulkModal.classList.remove("active");
-}
-
-function logLine(kind, text){
-  const div = document.createElement("div");
-  div.className = `log-line ${kind}`;
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2,"0");
-  const mm = String(now.getMinutes()).padStart(2,"0");
-  const ss = String(now.getSeconds()).padStart(2,"0");
-  div.textContent = `[${hh}:${mm}:${ss}] ${text}`;
-  sendLog.appendChild(div);
-  sendLog.scrollTop = sendLog.scrollHeight;
-}
-
-async function sendOneItem(item, monthLabelNow){
-  const payload = {
-    monthLabel: monthLabelNow,
-    items: [{
-      dealer: item.dealer,
-      email: item.email,
-      okCount: item.okCount,
-      okTotal: item.okTotal,
-      opzCount: item.opzCount,
-      opzTotal: item.opzTotal,
-      rows: item.rows,
-      opzRows: item.opzRows || []
-    }]
-  };
-  const r = await fetch(`${SERVER_URL}/api/send-bulk`, {
-    method:"POST",
-    headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify(payload)
-  });
-  const j = await r.json();
-  if (!r.ok || !j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
-  const res = j.results?.[0];
-  if (res?.status !== "sent") throw new Error(res?.reason || "invio fallito");
-  return res;
-}
-
-async function startBulkSend(items){
-  const toSend = items.filter(x => x.emailValid && x.conCompensi && x._selected);
-  const esclusiSenza = items.filter(x => !x.conCompensi).map(x => x.dealer);
-  if (!toSend.length){
-    alert("Nessun negozio selezionato con email valida.");
-    return;
-  }
-
-  bulkAbort = false;
-  bulkModalTitle.textContent = "Invio massivo in corso";
-  bulkStepPreview.style.display = "none";
-  bulkStepSending.style.display = "block";
-  bulkBtnSend.style.display = "none";
-  bulkBtnCancel.textContent = "Interrompi";
-  bulkBtnCancel.style.display = "inline-block";
-  bulkBtnClose.style.display = "none";
-  bulkFootHint.textContent = `Sto inviando ${toSend.length} mail. Non chiudere la finestra.`;
-
-  sendLog.innerHTML = "";
-  sendOkCount.textContent = "0";
-  sendErrCount.textContent = "0";
-  sendProgressBar.style.width = "0%";
-  sendProgressTxt.textContent = `0 / ${toSend.length}`;
-  sendStatusLabel.textContent = "Invio in corso…";
-
-  const monthLabelNow = monthLabel || currentMonthIt() || "";
-  logLine("info", `Avvio invio di ${toSend.length} mail (mese: ${monthLabelNow}).`);
-  if (esclusiSenza.length){
-    logLine("warn", `Esclusi perché senza compensi (${esclusiSenza.length}): ${esclusiSenza.join(", ")}`);
-  }
-
-  let ok = 0, err = 0;
-  for (let i = 0; i < toSend.length; i++){
-    if (bulkAbort){
-      logLine("warn", "Invio interrotto dall'utente.");
-      break;
-    }
-    const it = toSend[i];
-    logLine("info", `→ ${it.dealer} <${it.email}> …`);
+async function invia(){
+  const lista = daInviare; if (!lista.length || inCorso) return;
+  inCorso = true; ferma = false; const mese = chiaveMese(); let ok = 0; const errori = [];
+  $("dTitle").textContent = "Invio in corso, non chiudere la pagina"; $("dGo").hidden = $("dTest").hidden = true; $("dClose").textContent = "Interrompi";
+  $("dBody").innerHTML = `<div id="conta">0 di ${lista.length}</div><progress id="prog" max="${lista.length}" value="0"></progress><div id="log"></div>`;
+  const riga = (c,t) => { const d = document.createElement("div"); d.className = c; d.textContent = t; $("log").append(d); d.scrollIntoView({block:"nearest"}); };
+  for (const [i,g] of lista.entries()){
+    if (ferma) break;
     try{
-      await sendOneItem(it, monthLabelNow);
-      ok++;
-      sendOkCount.textContent = String(ok);
-      logLine("ok", `✔ inviata a ${it.dealer}`);
-    } catch(e){
-      err++;
-      sendErrCount.textContent = String(err);
-      logLine("err", `✖ errore per ${it.dealer}: ${String(e?.message || e)}`);
-    }
-    const done = i + 1;
-    sendProgressTxt.textContent = `${done} / ${toSend.length}`;
-    sendProgressBar.style.width = `${(done / toSend.length) * 100}%`;
+      await spedisci(g, emailDi(g)); ok++;
+      (inviati[mese] = inviati[mese] || {})[g.nome] = { quando:new Date().toISOString(), tot:g.tot }; scrivi(LS.inviati, inviati);
+      sel.delete(g.nome); toccati.add(g.nome); riga("ok", `Inviata: ${g.nome}`);
+    }catch(e){ errori.push(g); riga("ko", `Non inviata: ${g.nome} (${e.name==="AbortError" ? "nessuna risposta: controlla la posta prima di rimandare" : e.message})`); }
+    $("prog").value = i+1; $("conta").textContent = `${i+1} di ${lista.length}`;
   }
-
-  sendStatusLabel.textContent = bulkAbort ? "Interrotto" : "Completato";
-  bulkBtnCancel.style.display = "none";
-  bulkBtnClose.style.display = "inline-block";
-  bulkFootHint.textContent = `Risultato: ${ok} inviate, ${err} errori${esclusiSenza.length ? `, ${esclusiSenza.length} senza compensi esclusi` : ""}${bulkAbort ? ", interrotto" : ""}.`;
-  logLine("info", `Totale: ${ok} ok, ${err} errori` + (esclusiSenza.length ? `, ${esclusiSenza.length} esclusi senza compensi.` : "."));
+  inCorso = false;
+  $("dTitle").textContent = `${ferma ? "Invio interrotto" : "Invio terminato"}: ${ok} inviate` + (errori.length ? `, ${errori.length} non inviate` : "") + (lista.length-ok-errori.length ? `, ${lista.length-ok-errori.length} non partite` : "");
+  $("dClose").textContent = "Chiudi"; $("dClose").disabled = false; disegna();
 }
 
-bulkModalClose.addEventListener("click", closeBulkModal);
-bulkBtnClose.addEventListener("click", closeBulkModal);
-bulkBtnCancel.addEventListener("click", () => {
-  if (bulkStepSending.style.display === "block"){
-    bulkAbort = true;
-  } else {
-    closeBulkModal();
+/* ============ RUBRICA ============ */
+function rubrica(){
+  const q = norm($("rTxt").value), miss = $("rMiss").checked;
+  const l = negozi.filter(g => (!q || norm(g.nome).includes(q)) && (!miss || !emailDi(g))).sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
+  const opz = negozi.map(g => g.nome).sort((a,b)=>a.localeCompare(b,"it"));
+  $("rRows").innerHTML = l.map(g => { const m = emailDi(g), s = !m && suggerita(g);
+    const uniti = Object.keys(unioni).filter(k => unioni[k] === g.nome);
+    return `<tr data-n="${esc(g.nome)}"><td><b>${esc(g.nome)}</b>${pagato(g) ? "" : "<small>Senza compensi questo mese</small>"}${uniti.map(u => `<small>Unito: ${esc(u)} <button class="btn sm" data-sep="${esc(u)}">Separa</button></small>`).join("")}</td><td>${esc(g.am)}</td>
+      <td><input type="email" class="em" style="width:min(300px,100%)" value="${esc(m)}" placeholder="Email del negozio" aria-label="Email ${esc(g.nome)}">${s ? `<small>Nel file Plenitude: ${esc(s)} <button class="btn sm" data-usa="${esc(s)}">Usa</button></small>` : ""}</td>
+      <td><select class="un" style="max-width:230px" aria-label="Unisci ${esc(g.nome)}"><option value="">–</option>${opz.filter(n => n!==g.nome).map(n => `<option>${esc(n)}</option>`).join("")}</select></td></tr>`; }).join("")
+    || `<tr><td colspan="4" class="empty">${negozi.length ? "Nessun negozio trovato." : "Carica i file del mese per vedere i negozi."}</td></tr>`;
+}
+function salvaMail(g, v){
+  v = v.trim();
+  if (v && !mailOk(v)) return false;
+  g.nomi.forEach(n => delete emails[n]);
+  if (v) emails[g.nome] = v; else {
+    delete emails[g.nome];
+    /* tolta davvero: via anche il vecchio nome che la farebbe ricomparire */
+    for (const n of Object.keys(emails)){ const x = n.replace(/^NAPPA IVAN - /,""); if (chiaveParole(x)===chiaveParole(g.nome) || chiaveUnita(x)===chiaveUnita(g.nome)) delete emails[n]; }
+  }
+  scrivi(LS.mail, emails); return true;
+}
+
+/* ============ EVENTI ============ */
+const trova = e => { const tr = e.target.closest("tr[data-n]"); return tr && negozi.find(g => g.nome === tr.dataset.n); };
+function scarica(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),20000); }
+function scheda(rub){ $("vMain").hidden = rub; $("vRub").hidden = !rub; $("tabMain").setAttribute("aria-selected",!rub); $("tabRub").setAttribute("aria-selected",rub); rub ? rubrica() : disegna(); }
+
+$("mese").innerHTML = MESI.map(m => `<option value="${m}">${cap(m)}</option>`).join("");
+{ const d = new Date(); d.setDate(0); $("mese").value = MESI[d.getMonth()]; $("anno").value = d.getFullYear(); }
+$("files").onchange = e => { const l = [...e.target.files]; e.target.value = ""; if (l.length) caricaFile(l); };
+["dragover","dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.toggle("over", t==="dragover"); if (t==="drop") caricaFile([...e.dataTransfer.files]); }));
+$("reset").onclick = () => { file = {}; toccati.clear(); ricalcola(); };
+$("mese").onchange = $("anno").onchange = () => { selezioneIniziale(); disegna(); };
+$("fAm").onchange = $("fTxt").oninput = disegna;
+$("all").onchange = e => { visibili().filter(pagato).forEach(g => { toccati.add(g.nome); e.target.checked ? sel.add(g.nome) : sel.delete(g.nome); }); disegna(); };
+$("rows").addEventListener("change", e => { if (!e.target.matches(".ck")) return; const g = trova(e); toccati.add(g.nome); e.target.checked ? sel.add(g.nome) : sel.delete(g.nome); pulsanti(); });
+$("rows").addEventListener("click", async e => {
+  const a = e.target.dataset.a; if (!a) return; const g = trova(e);
+  if (a === "pdf") window.open(URL.createObjectURL(creaPdf(g).output("blob")), "_blank");
+  if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(testoWa(g)), "_blank", "noopener");
+  if (a === "mail"){
+    if (!emailDi(g)){ alert(`Manca l'email di ${g.nome}. Inseriscila nella Rubrica email.`); return; }
+    await controllaServer();
+    if (serverOn) return apriInvio([g]);
+    scarica(creaPdf(g).output("blob"), nomePdf(g));
+    alert("Il programma di invio è spento: ho scaricato il PDF e apro la mail già scritta. Allega tu il PDF.");
+    location.href = `mailto:${encodeURIComponent(emailDi(g))}?subject=${encodeURIComponent(oggetto(g))}&body=${encodeURIComponent(testoMail(g))}`;
   }
 });
-
-let currentBulkItems = [];
-btnBulkSendMail.addEventListener("click", async () => {
-  await checkServerStatus();
-  if (!serverOnline){
-    alert("Server locale non raggiungibile.\n\nApri il Terminale e lancia:\n  cd \"HTML MARIO/RENDICONTAZIONE/server\"\n  npm start");
-    return;
+$("bPdf").onclick = async () => { for (const g of scelti()){ scarica(creaPdf(g).output("blob"), nomePdf(g)); await new Promise(r=>setTimeout(r,300)); } };
+$("bMail").onclick = () => apriInvio(scelti());
+$("dGo").onclick = invia;
+$("dTest").onclick = async () => { const b = $("dTest"); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(daInviare[0], serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
+$("dClose").onclick = () => { if (inCorso){ ferma = true; $("dClose").disabled = true; $("dClose").textContent = "Mi fermo dopo questa…"; } else $("dlg").close(); };
+$("dlg").addEventListener("cancel", e => { if (inCorso) e.preventDefault(); });
+window.addEventListener("beforeunload", e => { if (inCorso) e.preventDefault(); });
+$("tabMain").onclick = () => scheda(false); $("tabRub").onclick = () => scheda(true);
+$("rTxt").oninput = $("rMiss").onchange = rubrica;
+$("rRows").addEventListener("change", e => {
+  const g = trova(e); if (!g) return;
+  if (e.target.matches(".em")) e.target.style.borderColor = salvaMail(g, e.target.value) ? "var(--ok)" : "var(--ko)";
+  if (e.target.matches(".un") && e.target.value){
+    const a = e.target.value;
+    if (confirm(`Unire "${g.nome}" a "${a}"?\nRiceverà una sola mail con un solo PDF.`)){ unioni[g.nome] = a; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); } else e.target.value = "";
   }
-  currentBulkItems = computeBulkPreviewItems();
-  if (!currentBulkItems.length){
-    alert("Nessun negozio nel perimetro attuale.");
-    return;
-  }
-  openBulkModal(currentBulkItems);
 });
-
-bulkBtnSend.addEventListener("click", () => startBulkSend(currentBulkItems));
-
-bpSelectAll.addEventListener("click", () => setAllBulkSelection(true));
-bpSelectNone.addEventListener("click", () => setAllBulkSelection(false));
-bpMasterCheck.addEventListener("change", () => setAllBulkSelection(bpMasterCheck.checked));
-
-/* polling stato server ogni 8s */
-checkServerStatus();
-setInterval(checkServerStatus, 8000);
-
-/* =========================
-   VIEW SWITCH
-   ========================= */
-function setActiveView(which){
-  if (which === "main"){
-    tabMain.classList.add("active");
-    tabEmails.classList.remove("active");
-    viewMain.classList.add("active");
-    viewEmails.classList.remove("active");
-  } else {
-    tabEmails.classList.add("active");
-    tabMain.classList.remove("active");
-    viewEmails.classList.add("active");
-    viewMain.classList.remove("active");
-    refreshEmailDirectory();
-  }
-}
-
-/* =========================
-   IMPORT XLSX
-   ========================= */
-function setEnabled(enabled){
-  [
-    amFilter,
-    dealerSearch, btnAddDealer, btnClearDealers, btnShowSelected,
-    stOK, stOPZ, stKO, stNF, stNC, stIL, stALT,
-    emailTo, btnSaveEmail, btnClearEmail,
-    btnExportXlsx, btnEmailDealer, btnBulkDownload
-  ].forEach(x => x.disabled = !enabled);
-
-  [edAmFilter, edSearch, edOnlyMissing, edReload].forEach(x => x.disabled = !enabled);
-}
-
-/* ---- Riconoscimento foglio CONTRATTI ----
-   Nomi noti: "DB CONTRATTI" (2026), "DB Acea" (storico).
-   Se cambiano ancora nome, si cerca il foglio che ha davvero
-   le colonne DEALER + STATO, così non si legge una pivot. */
-function sheetHeaderKeys(wb, name){
-  try{
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, range:0 });
-    return (rows[0] || []).map(normHeaderKey).filter(Boolean);
-  }catch(e){ return []; }
-}
-
-function findContrattiSheetName(wb){
-  const preferiti = ["DBCONTRATTI", "DBACEA"];
-  for (const p of preferiti){
-    for (const n of wb.SheetNames){
-      if (normSheetName(n) === p) return n;
-    }
-  }
-  for (const n of wb.SheetNames){
-    const k = sheetHeaderKeys(wb, n);
-    if (k.includes("DEALER") && k.includes("STATO")) return n;
-  }
-  return wb.SheetNames[0];
-}
-
-/* ---- Riconoscimento foglio OPZIONI ----
-   Dal 2026 le opzioni stanno in "DB OPZIONI ACEA", non più come
-   STATO=OPZIONE dentro il DB contratti. Va escluso il foglio pivot
-   "OPZIONI ACEA" (solo 2 colonne). */
-function findOpzioniSheetName(wb, contrattiName){
-  for (const n of wb.SheetNames){
-    if (n === contrattiName) continue;
-    const nn = normSheetName(n);
-    if (nn.startsWith("DB") && nn.includes("OPZION")) return n;
-  }
-  for (const n of wb.SheetNames){
-    if (n === contrattiName) continue;
-    const k = sheetHeaderKeys(wb, n);
-    /* mai confondere un DB contratti (vecchi file: ha DEALER+STATO
-       e pure COMPENSO/Sotto Agenzia) con il foglio opzioni */
-    if (k.includes("DEALER") && k.includes("STATO")) continue;
-    if (k.includes("COMPENSO") && k.includes("NUMERO CASO")) return n;
-  }
-  return "";
-}
-
-/* Costruisce la mappa dealer -> opzioni leggendo il foglio dedicato.
-   Il legame col negozio è la colonna "Sotto Agenzia" (verificato:
-   stessa aggregazione della pivot ufficiale del file). */
-function buildOpzioniIndex(wb){
-  opzByDealer = new Map();
-  opzSheetName = "";
-  opzOrfane = { count:0, total:0, nomi:new Set() };
-
-  const name = findOpzioniSheetName(wb, contrattiSheetName);
-  if (!name) return;
-  opzSheetName = name;
-
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval:"" });
-  if (!rows.length) return;
-
-  const keys = Object.keys(rows[0] || {});
-  const findKey = (...cands) => {
-    for (const c of cands){
-      const nc = normHeaderKey(c);
-      const hit = keys.find(k => normHeaderKey(k) === nc);
-      if (hit) return hit;
-    }
-    return "";
-  };
-  const kSotto = findKey("Sotto Agenzia", "SottoAgenzia");
-  const kComp  = findKey("COMPENSO", "Compenso");
-  const kOgg   = findKey("Oggetto");
-  const kAcc   = findKey("Nome account", "Nome Account");
-  const kData  = findKey("Data chiusura", "Data apertura");
-  const kCaso  = findKey("Numero caso");
-  const kTit   = findKey("Titolare caso");
-  if (!kSotto || !kComp) return;
-
-  /* Sotto Agenzia -> DEALER: match esatto, poi mappatura univoca
-     ricavata dal DB contratti (es. "METRON SRL" -> "METRON S.R.L."). */
-  const dealerSet = new Set();
-  const sa2dealer = new Map();
-  const dealerEffettivi = new Set();
-  rawRows.forEach(r => {
-    const d = dealerOriginale(r);
-    const sa = getStr(r, "Sotto Agenzia");
-    dealerEffettivi.add(getStr(r, "DEALER"));
-    if (d) dealerSet.add(d);
-    if (d && sa){
-      if (!sa2dealer.has(sa)) sa2dealer.set(sa, new Set());
-      sa2dealer.get(sa).add(d);
-    }
-  });
-
-  const risolvi = (sa) => {
-    if (dealerSet.has(sa)) return sa;
-    const cand = sa2dealer.get(sa);
-    if (cand && cand.size === 1) return Array.from(cand)[0];
-    return "";
-  };
-
-  rows.forEach(r => {
-    const sa = String(r[kSotto] ?? "").trim();
-    const imp = nonNegativo(toNumber(r[kComp]));
-    if (!sa && !imp) return;
-
-    let dealer = sa ? risolvi(sa) : "";
-    const base = splitKeyFor(dealer);
-    if (base){
-      const tit = kTit ? String(r[kTit] ?? "").trim() : "";
-      const virt = runnerSplitName(base, tit).nome;
-      if (tit && dealerEffettivi.has(virt)){
-        dealer = virt;
-      } else {
-        opzOrfane.count += 1;
-        opzOrfane.total += imp;
-        opzOrfane.nomi.add(`${base} (titolare: ${tit || "vuoto"})`);
-        return;
-      }
-    }
-    if (!dealer){
-      if (sa || imp){
-        opzOrfane.count += 1;
-        opzOrfane.total += imp;
-        if (sa) opzOrfane.nomi.add(sa);
-      }
-      return;
-    }
-
-    if (!opzByDealer.has(dealer)) opzByDealer.set(dealer, { count:0, total:0, rows:[] });
-    const o = opzByDealer.get(dealer);
-    o.count += 1;
-    o.total += imp;
-    o.rows.push({
-      caso: kCaso ? r[kCaso] : "",
-      cliente: kAcc ? r[kAcc] : "",
-      oggetto: kOgg ? r[kOgg] : "",
-      data: kData ? fmtDate(r[kData]) : "",
-      sottoAgenzia: sa,
-      compenso: imp
-    });
-  });
-}
-
-/* =========================
-   NEGOZI FATTURATI PER RUNNER
-   Per questi negozi ogni runner ha la sua fatturazione: diventa una
-   riga a sé ("NEGOZIO - RUNNER") in dashboard, rubrica email, export
-   e invio massivo. "alias" riassegna un runner a un altro nome.
-   "sposta" corregge gli errori del file: le pratiche di quel runner
-   vanno conteggiate su un altro negozio (non sul negozio diviso).
-   Il compenso delle pratiche spostate si ricalcola sul listino del
-   negozio di destinazione, mantenendo l'eventuale -20 (compenso =
-   listino destinazione - (listino origine - compenso origine)).
-   ========================= */
-const RUNNER_SPLIT = {
-  "NAPPA IVAN": {
-    alias:  { "MARIO ISERNIA": "SIMONE VALIDO" },
-    sposta: { "PAUL SILVU MICU": "MT TECHNOLOGY SRL",
-              "CLAUDIO CARAMORI": "CARAMORI S.R.L." }
-  }
+$("rRows").addEventListener("click", e => {
+  if (e.target.dataset.usa){ salvaMail(trova(e), e.target.dataset.usa); rubrica(); }
+  if (e.target.dataset.sep){ delete unioni[e.target.dataset.sep]; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); }
+});
+$("rExp").onclick = () => scarica(new Blob([JSON.stringify({ map:emails, unioni }, null, 2)],{type:"application/json"}), `rubrica-negozi-${new Date().toISOString().slice(0,10)}.json`);
+$("rImp").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try{ const j = JSON.parse(await f.text()), m = j.map || j; let n = 0;
+    Object.entries(m).forEach(([k,v]) => { if (typeof v==="string" && mailOk(v)){ emails[k.trim()] = v.trim(); n++; } });
+    if (j.unioni && typeof j.unioni==="object") Object.assign(unioni, j.unioni);
+    scrivi(LS.mail, emails); scrivi(LS.unioni, unioni); ricalcola(); rubrica(); alert(`Importate ${n} email.`);
+  }catch{ alert("File non valido."); }
 };
-let runnerSplitInfo = []; // [{ base, nome, runner, righe, ok, riassegnate }]
-let runnerMoveInfo = [];  // [{ base, runner, verso, righe, ok, ricalcoli:[] }]
-
-function normName(s){
-  return String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
-}
-
-function splitKeyFor(dealer){
-  const n = normName(dealer);
-  return n ? (Object.keys(RUNNER_SPLIT).find(k => normName(k) === n) || "") : "";
-}
-
-function runnerSplitName(base, runner){
-  const al = (RUNNER_SPLIT[base] || {}).alias || {};
-  const hit = Object.keys(al).find(k => normName(k) === normName(runner));
-  const finale = hit ? al[hit] : (String(runner ?? "").trim() || "SENZA RUNNER");
-  return { finale, nome: `${base} - ${finale}` };
-}
-
-function setHidden(obj, key, val){
-  Object.defineProperty(obj, key, { value: val, enumerable: false, writable: true, configurable: true });
-}
-
-/* Riscrive DEALER (e Runner, se riassegnato) sulle righe dei negozi
-   da dividere. Il nome originale resta in __DEALER_ORIG (nascosto),
-   serve per agganciare le opzioni tramite Sotto Agenzia. */
-function applyRunnerSplit(){
-  runnerSplitInfo = [];
-  runnerMoveInfo = [];
-  const kD = resolvedHeaders["DEALER"] || "DEALER";
-  const kR = resolvedHeaders["Runner"] || "Runner";
-  const kA = resolvedHeaders["AM"] || "AM";
-  const kS = resolvedHeaders["STATO"] || "STATO";
-  const info = new Map();
-  const mosse = new Map();
-
-  /* AM e listino di ogni negozio, per allineare le righe spostate */
-  const kL = resolvedHeaders["Listino"] || "";
-  const kC = resolvedHeaders["Compenso"] || "";
-  const kT = resolvedHeaders["Tipo cliente"] || "";
-  const amDi = new Map();
-  const listini = new Map(); // "NEGOZIO" e "NEGOZIO|TIPO" -> Map(listino -> conteggio)
-  const conta = (key, v) => {
-    if (!listini.has(key)) listini.set(key, new Map());
-    const m = listini.get(key); m.set(v, (m.get(v) || 0) + 1);
-  };
-  rawRows.forEach(r => {
-    const d = normName(r[kD]);
-    const a = String(r[kA] ?? "").trim();
-    if (d && a && !amDi.has(d)) amDi.set(d, a);
-    const l = kL ? toNumber(r[kL]) : 0;
-    if (d && l > 0){
-      conta(d, l);
-      if (kT) conta(d + "|" + normName(r[kT]), l);
-    }
-  });
-  const listinoDi = (dealer, tipo) => {
-    const m = listini.get(normName(dealer) + "|" + normName(tipo)) || listini.get(normName(dealer));
-    if (!m) return 0;
-    return Array.from(m.entries()).sort((a,b) => b[1] - a[1])[0][0];
-  };
-
-  rawRows.forEach(r => {
-    const orig = String(r[kD] ?? "").trim();
-    setHidden(r, "__DEALER_ORIG", orig);
-    const base = splitKeyFor(orig);
-    if (!base) return;
-
-    const from = String(r[kR] ?? "").trim();
-
-    /* errore del file: pratica da conteggiare su un altro negozio */
-    const sp = (RUNNER_SPLIT[base] || {}).sposta || {};
-    const spKey = Object.keys(sp).find(k => normName(k) === normName(from));
-    if (spKey){
-      const verso = sp[spKey];
-      r[kD] = verso;
-      const am = amDi.get(normName(verso));
-      if (am) r[kA] = am;
-      const key = base + "|" + spKey;
-      if (!mosse.has(key)) mosse.set(key, { base, runner: spKey, verso, righe:0, ok:0, ricalcoli:[] });
-      const m = mosse.get(key);
-      m.righe += 1;
-      if (normStatus(r[kS]) === "OK") m.ok += 1;
-
-      /* ricalcolo sul listino del negozio di destinazione */
-      if (kL && kC){
-        const lOrig = toNumber(r[kL]);
-        const cOrig = toNumber(r[kC]);
-        const lDest = listinoDi(verso, kT ? r[kT] : "");
-        if (lOrig > 0 && lDest > 0 && lOrig !== lDest && cOrig >= 0){
-          const nuovo = Math.max(0, lDest - (lOrig - cOrig));
-          setHidden(r, "__COMPENSO_ORIG", r[kC]);
-          r[kC] = nuovo;
-          r[kL] = lDest;
-          m.ricalcoli.push({ da: cOrig, a: nuovo, listino: lDest });
-        }
-      }
-      return;
-    }
-
-    const { finale, nome } = runnerSplitName(base, from);
-    const riassegnata = !!from && normName(from) !== normName(finale);
-    if (riassegnata) setHidden(r, "__RUNNER_ORIG", from);
-    r[kR] = finale;
-    r[kD] = nome;
-
-    if (!info.has(nome)) info.set(nome, { base, nome, runner: finale, righe:0, ok:0, riassegnate:0 });
-    const x = info.get(nome);
-    x.righe += 1;
-    if (normStatus(r[resolvedHeaders["STATO"] || "STATO"]) === "OK") x.ok += 1;
-    if (riassegnata) x.riassegnate += 1;
-  });
-
-  runnerSplitInfo = Array.from(info.values()).sort((a,b) => b.ok - a.ok);
-  runnerMoveInfo = Array.from(mosse.values());
-}
-
-function dealerOriginale(r){
-  return r.__DEALER_ORIG !== undefined ? r.__DEALER_ORIG : getStr(r, "DEALER");
-}
-
-/* Opzioni di un negozio: nuovo formato (foglio separato) +
-   vecchio formato (righe con STATO = OPZIONI), mai compresenti. */
-function opzioniDealer(dealer, rows){
-  const ext = opzByDealer.get(dealer) || { count:0, total:0, rows:[] };
-  const legacyCount = rows ? countByStatus(rows, "OPZIONI") : 0;
-  const legacyTotal = rows ? sumByStatus(rows, "OPZIONI") : 0;
-  return {
-    count: ext.count + legacyCount,
-    total: ext.total + legacyTotal,
-    rows: ext.rows
-  };
-}
-
-async function loadXlsxFile(file){
-  if (!file) return;
-  lastFilename = file.name || "";
-  fileLabel.textContent = lastFilename || "—";
-  fileLabelTop.textContent = lastFilename || "nessuno";
-  fileLabelTopWrap.classList.toggle("empty", !lastFilename);
-
-  monthLabel = parseMonthFromFilename(lastFilename) || "";
-  if (!monthLabel) monthLabel = currentMonthIt();
-
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type:"array", cellDates:true });
-  const sheetName = findContrattiSheetName(wb);
-  const ws = wb.Sheets[sheetName];
-
-  rawRows = XLSX.utils.sheet_to_json(ws, { defval:"" });
-  contrattiSheetName = sheetName;
-
-  buildResolvedHeaders();
-  applyRunnerSplit();
-  buildOpzioniIndex(wb);
-  buildAmDealerIndex();
-  populateAmFilter();
-  refreshDealerDatalist();
-
-  amFilter.value = "";
-  selectedDealers.clear();
-  dealerSearch.value = "";
-  stOK.checked = true;
-  stOPZ.checked = true;
-  stKO.checked = true;
-  stNF.checked = true;
-  stNC.checked = false;
-  stIL.checked = false;
-  stALT.checked = false;
-
-  renderDealerChips();
-  setEnabled(true);
-
-  edAmFilter.value = "";
-  edSearch.value = "";
-  edOnlyMissing.checked = false;
-
-  applyFilters();
-  refreshEmailDirectory();
-  updateBulkSendMailButton();
-}
-
-/* =========================
-   EVENTI
-   ========================= */
-buildHeader();
-setEnabled(false);
-fileLabel.textContent = "—";
-fileLabelTop.textContent = "nessuno";
-statFiltered.textContent = "0";
-statTotal.textContent = "€ 0,00";
-statOk.textContent = "0";
-statOpz.textContent = "0";
-pivotMonth.textContent = "—";
-pivotTotalOk.textContent = "0";
-pivotTotalOpz.textContent = "0";
-pivotTotalFatt.textContent = "€ 0,00";
-pivotTotalOpzAmt.textContent = "€ 0,00";
-renderTable();
-buildPivotOk();
-refreshEmailDirectory();
-
-tabMain.addEventListener("click", ()=>setActiveView("main"));
-tabEmails.addEventListener("click", ()=>setActiveView("emails"));
-
-fileInput.addEventListener("change", (e) => loadXlsxFile(e.target.files?.[0]));
-
-btnReset.addEventListener("click", () => {
-  rawRows = [];
-  filteredRows = [];
-  lastFilename = "";
-  monthLabel = "";
-  amToDealers = new Map();
-  contrattiSheetName = "";
-  opzSheetName = "";
-  opzByDealer = new Map();
-  opzOrfane = { count:0, total:0, nomi:new Set() };
-  runnerSplitInfo = [];
-  runnerMoveInfo = [];
-  selectedDealers.clear();
-  resolvedHeaders = {};
-
-  fileInput.value = "";
-  fileLabel.textContent = "—";
-  fileLabelTop.textContent = "nessuno";
-  fileLabelTopWrap.classList.add("empty");
-
-  amFilter.innerHTML = `<option value="">Tutti</option>`;
-  edAmFilter.innerHTML = `<option value="">Tutti</option>`;
-  dealerList.innerHTML = "";
-  dealerSearch.value = "";
-
-  stOK.checked = true;
-  stOPZ.checked = true;
-  stKO.checked = true;
-  stNF.checked = true;
-  stNC.checked = false;
-  stIL.checked = false;
-  stALT.checked = false;
-
-  emailTo.value = "";
-  btnSaveEmail.disabled = true;
-  btnClearEmail.disabled = true;
-
-  edSearch.value = "";
-  edOnlyMissing.checked = false;
-
-  setEnabled(false);
-
-  statFiltered.textContent = "0";
-  statTotal.textContent = "€ 0,00";
-  statOk.textContent = "0";
-  statOpz.textContent = "0";
-  dealerChips.innerHTML = `<span class="mini-note">Nessun negozio selezionato.</span>`;
-  tbody.innerHTML = `<tr><td class="text-center text-muted py-4" colspan="${DESIRED_COLUMNS.length}">Importa un file per iniziare.</td></tr>`;
-
-  pivotMonth.textContent = "—";
-  pivotTotalOk.textContent = "0";
-  pivotTotalOpz.textContent = "0";
-  pivotTotalFatt.textContent = "€ 0,00";
-  pivotTotalOpzAmt.textContent = "€ 0,00";
-  pivotBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Importa un file per vedere la dashboard.</td></tr>`;
-
-  refreshEmailDirectory();
-  setActiveView("main");
-  updateBulkSendMailButton();
-});
-
-amFilter.addEventListener("change", () => {
-  refreshDealerDatalist();
-  pruneSelectedDealersIfNeeded();
-  applyFilters();
-});
-
-btnAddDealer.addEventListener("click", () => {
-  const name = String(dealerSearch.value ?? "").trim();
-  if (!name) return;
-
-  const allowed = getDealersAllowedByAm(amFilter.value);
-  if (!allowed.has(name)){
-    alert("Questo negozio non è disponibile per l'AM selezionato (o non esiste nel file).");
-    return;
-  }
-  selectedDealers.add(name);
-  dealerSearch.value = "";
-  renderDealerChips();
-  applyFilters();
-});
-
-dealerSearch.addEventListener("keydown", (e) => {
-  if (e.key === "Enter"){ e.preventDefault(); btnAddDealer.click(); }
-});
-
-btnClearDealers.addEventListener("click", () => {
-  selectedDealers.clear();
-  renderDealerChips();
-  applyFilters();
-});
-
-[stOK, stOPZ, stKO, stNF, stNC, stIL, stALT].forEach(ch => ch.addEventListener("change", applyFilters));
-
-emailTo.addEventListener("input", () => {
-  const dealer = getSelectedSingleDealer();
-  btnSaveEmail.disabled = !(dealer && isValidEmail(emailTo.value));
-  updateEmailButtonState();
-});
-btnSaveEmail.addEventListener("click", saveEmailForSelectedDealer);
-btnClearEmail.addEventListener("click", clearEmailForSelectedDealer);
-
-btnExportXlsx.addEventListener("click", () => {
-  if (!filteredRows.length) return;
-  const filename = `rendicontazione ${BRAND_LABEL} ${monthLabel || currentMonthIt()} (FILTRATO).xlsx`;
-  exportXlsx(filteredRows, filename);
-});
-
-btnEmailDealer.addEventListener("click", emailFlowForSelectedDealer);
-btnBulkDownload.addEventListener("click", bulkDownloadAllDealersForAm);
-
-function exportEmailMap(){
-  const data = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    count: Object.keys(dealerEmailMap || {}).length,
-    map: dealerEmailMap || {}
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0,10);
-  a.href = url;
-  a.download = `rubrica-negozi-${stamp}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 500);
-}
-
-async function importEmailMapFromFile(file){
-  if (!file) return;
-  try{
-    const txt = await file.text();
-    const parsed = JSON.parse(txt);
-
-    let incoming = null;
-    if (parsed && typeof parsed === "object"){
-      if (parsed.map && typeof parsed.map === "object") incoming = parsed.map;
-      else incoming = parsed; // formato grezzo { "Dealer X": "mail@..." }
-    }
-    if (!incoming || typeof incoming !== "object"){
-      alert("File non valido: struttura JSON non riconosciuta.");
-      return;
-    }
-
-    let added = 0, updated = 0, skipped = 0;
-    Object.entries(incoming).forEach(([dealer, email]) => {
-      const d = String(dealer || "").trim();
-      const m = String(email || "").trim();
-      if (!d || !isValidEmail(m)){ skipped++; return; }
-      if (dealerEmailMap[d] === m){ return; }
-      if (dealerEmailMap[d]) updated++;
-      else added++;
-      dealerEmailMap[d] = m;
-    });
-
-    saveDealerEmailMap();
-    refreshEmailDirectory(false);
-    syncEmailFromDealerSelection();
-    alert(`Importazione completata:\n• ${added} nuovi\n• ${updated} aggiornati\n• ${skipped} ignorati (email non valida o vuota)`);
-  } catch(e){
-    alert("Errore di lettura JSON: " + String(e?.message || e));
-  } finally {
-    edImportFile.value = "";
-  }
-}
-
-edExport.addEventListener("click", exportEmailMap);
-edImport.addEventListener("click", () => edImportFile.click());
-edImportFile.addEventListener("change", (e) => importEmailMapFromFile(e.target.files?.[0]));
-
-edAmFilter.addEventListener("change", () => refreshEmailDirectory());
-edSearch.addEventListener("input", () => {
-  clearTimeout(window.__edT);
-  window.__edT = setTimeout(()=>refreshEmailDirectory(false), 150);
-});
-edOnlyMissing.addEventListener("change", () => refreshEmailDirectory());
-edReload.addEventListener("click", () => refreshEmailDirectory());
+ricalcola(); controllaServer(); setInterval(() => { if (!inCorso) controllaServer(); }, 10000);
 </script>
 </body>
 </html>
-
