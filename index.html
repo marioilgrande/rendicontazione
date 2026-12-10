@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rendicontazione negozi</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
 :root{
   --ink:#14202b; --muted:#5d6b78; --line:#dde4ea; --bg:#f3f6f8; --card:#fff;
@@ -101,7 +100,7 @@ progress{width:100%;height:12px;accent-color:var(--main)}
       <select id="fAm" aria-label="Area manager"><option value="">Tutti gli AM</option></select>
       <input id="fTxt" type="search" placeholder="Cerca negozio" aria-label="Cerca negozio">
       <span class="sp"></span>
-      <button class="btn" id="bPdf" disabled>Scarica PDF</button>
+      <button class="btn" id="bXls" disabled>Scarica Excel</button>
       <button class="btn pri" id="bMail" disabled>Invia mail</button>
     </div>
     <div class="tw">
@@ -152,27 +151,63 @@ progress{width:100%;height:12px;accent-color:var(--main)}
 const SERVER = "http://localhost:5170";
 const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const BRANDS = [
-  { id:"plenitude", nome:"Plenitude", rgb:[31,122,61] },
-  { id:"sorgenia",  nome:"Sorgenia",  rgb:[28,79,160] },
-  { id:"alperia",   nome:"Alperia",   rgb:[179,38,30] }
+  { id:"plenitude", nome:"Plenitude", argb:"FF1F7A3D" },
+  { id:"sorgenia",  nome:"Sorgenia",  argb:"FF1C4FA0" },
+  { id:"alperia",   nome:"Alperia",   argb:"FFB3261E" }
 ];
-/* Ogni foglio riconosciuto: "se" = colonne che lo identificano,
-   gli altri campi = nomi di colonna da cui leggere il dato. */
+/* Colonne dell'Excel per il negozio, nell'ordine in cui compaiono.
+   Tipo: t testo, d data, n numero, e importo. */
+const COLONNE = [
+  ["Negozio","t",34],["Agente","t",24],["Stato","t",8],["Data firma","d",12],["Codice contratto","t",17],["Codice cliente","t",15],["Cliente","t",30],
+  ["Codice fiscale","t",20],["Partita IVA","t",15],["Tipo cliente","t",16],["Servizio","t",11],["Tipologia","t",24],["Offerta","t",34],
+  ["POD","t",19],["PDR","t",18],["Indirizzo fornitura","t",36],["CAP","t",8],["Comune","t",22],["Provincia","t",10],
+  ["Data inizio fornitura","d",14],["Metodo pagamento","t",17],["Consumo annuo","n",12],["Potenza kW","n",10],["Uso","t",28],
+  ["Fornitore precedente","t",28],["Distributore","t",26],["Adotta un pannello","t",12],["Linea fibra","t",22],["Compenso","e",13]
+];
+/* Ogni foglio riconosciuto: "se" = intestazioni che lo identificano.
+   "col": per ogni colonna dell'Excel, da dove si legge il dato.
+   c.t(nome) = testo della colonna, c.v(nome) = valore originale,
+   c.v(nome, 10) = valore della decima colonna più a destra. */
 const TRACCIATI = [
   { brand:"plenitude", se:["DEALER","STATO","COD PLICO","COMMODITY"],
-    cliente:["Nome o Ragione Sociale"], codice:["Cod. Plico"], offerta:["Nome Prodotto"], data:["Data Firma Offerta","Data Inserimento"],
-    pagamento:["Modalità pagamento"],
-    servizio:r => /PANNELLO/i.test(r("Tipo Prodotto")) ? "Pannello" : /GAS/i.test(r("Commodity")) ? "Gas" : "Luce" },
+    servizio:c => /PANNELLO/i.test(c.t("Tipo Prodotto")) ? "Pannello" : /GAS/i.test(c.t("Commodity")) ? "Gas" : "Luce",
+    pagamento:c => c.t("Modalità pagamento"),
+    col:{ "Data firma":c => c.v("Data Firma Offerta") || c.v("Data Inserimento"), "Codice contratto":c => c.t("Cod. Plico"), "Codice cliente":c => c.t("Cod. Cliente"),
+      "Cliente":c => c.t("Nome o Ragione Sociale"), "Codice fiscale":c => c.t("Cod. Fiscale"), "Partita IVA":c => c.t("piva"), "Tipo cliente":c => maiuscola(c.t("Segmento cliente")),
+      "Tipologia":c => maiuscola(c.t("Processo di Vendita")), "Offerta":c => c.t("Nome Prodotto").replace(/_/g," "), "POD":c => c.t("pod"), "PDR":c => c.t("pdr"),
+      "Indirizzo fornitura":c => c.t("Indirizzo Fornitura"), "CAP":c => c.t("CAP Fornitura"), "Comune":c => c.t("Comune Fornitura"), "Provincia":c => c.t("Provincia Fornitura"),
+      "Data inizio fornitura":c => c.v("Data Decorrenza"), "Consumo annuo":c => /GAS/i.test(c.t("Commodity")) ? c.v("Consumo Annuo GAS") : c.v("Consumo Annuo POWER"), "Potenza kW":c => c.v("Potenza Contrattuale"),
+      "Uso":c => maiuscola(c.t("Tipologia di Utilizzo").replace(/\|/g,", ")), "Fornitore precedente":c => c.t("Provenienza Esercente"), "Distributore":c => c.t("Nome Distributore"),
+      "Adotta un pannello":c => ({Y:"Sì",N:"No"})[c.t("Flag Adotta un Pannello")] || "" } },
   { brand:"plenitude", se:["DEALER","STATO","COD PLICO","WHOLESALER"],
-    cliente:["Nome o Ragione Sociale"], codice:["Cod. Plico"], offerta:["Nome Prodotto"], data:["Data Firma Offerta","Data Inserimento"],
-    pagamento:["Modalità pagamento"], servizio:() => "Fibra" },
+    servizio:() => "Fibra", pagamento:c => c.t("Modalità pagamento"),
+    col:{ "Data firma":c => c.v("Data Firma Offerta") || c.v("Data Inserimento"), "Codice contratto":c => c.t("Cod. Plico"), "Codice cliente":c => c.t("Cod. Cliente"),
+      "Cliente":c => c.t("Nome o Ragione Sociale"), "Codice fiscale":c => c.t("Cod. Fiscale"), "Partita IVA":c => c.t("piva"), "Tipo cliente":c => maiuscola(c.t("Segmento cliente")),
+      "Tipologia":c => maiuscola(c.t("Processo di Vendita").replace(/^BROADBAND /,"")), "Offerta":c => c.t("Nome Prodotto"),
+      "Indirizzo fornitura":c => c.t("ind_completo").split(",")[0], "CAP":c => c.t("CAP"), "Comune":c => (c.t("ind_completo").split(",")[2]||"").trim(), "Provincia":c => c.t("PROVINCIA"),
+      "Data inizio fornitura":c => c.v("Data Decorrenza"), "Fornitore precedente":c => c.t("nome_olo"), "Distributore":c => c.t("Wholesaler"),
+      "Linea fibra":c => [c.t("tecnologia_bb"), c.t("profilo_accesso_bb")].filter(Boolean).join(" ") } },
   { brand:"sorgenia", se:["DEALER","STATO","CODICE PUNTO","TIPO DI FORNITURA"],
-    cliente:["Cliente - Nome completo (Contratto)"], codice:["Contratto"], offerta:["Prodotto"], data:["Data firma (Contratto)"],
-    pagamento:["Tipo di pagamento (Gruppo)"], servizio:r => /GAS/i.test(r("Tipo di fornitura")) ? "Gas" : "Luce" },
-  /* Alperia: nell'export il metodo di pagamento finisce nella colonna accanto */
+    servizio:c => /GAS/i.test(c.t("Tipo di fornitura")) ? "Gas" : "Luce", pagamento:c => c.t("Tipo di pagamento (Gruppo)"),
+    col:{ "Agente":c => `${c.t("Agente - Cognome (Contratto)")} ${c.t("Agente - Nome (Contratto)")}`.trim(),
+      "Data firma":c => c.v("Data firma (Contratto)"), "Codice contratto":c => c.t("Contratto"), "Codice cliente":c => c.t("Codice cliente (Contratto)"), "Cliente":c => c.t("Cliente - Nome completo (Contratto)"),
+      "Codice fiscale":c => c.t("Cliente - Codice fiscale (Contratto)"), "Partita IVA":c => c.t("Cliente - Partita Iva Contratto business (Contratto)"), "Tipo cliente":c => c.t("Tipo contratto (Contratto)"),
+      "Tipologia":c => c.t("Tipo richiesta"), "Offerta":c => c.t("Nome prodotto (Prodotto)"), "POD":c => c.t("Codice POD"), "PDR":c => c.t("Codice PdR"),
+      "Indirizzo fornitura":c => c.t("Indirizzo"), "CAP":c => c.t("Cap"), "Comune":c => c.t("Città"), "Provincia":c => c.t("Provincia"),
+      /* nell'export la data reale è dieci colonne dopo la sua intestazione */
+      "Data inizio fornitura":c => dataIso(c.v("Data prevista inizio fornitura")) || c.v("Data prevista inizio fornitura", 10),
+      "Consumo annuo":c => c.v("Consumi annui (kWh, Smc/anno)"), "Potenza kW":c => c.v("Potenza impegnata (kW)"),
+      "Fornitore precedente":c => c.t("Attuale fornitore"), "Distributore":c => c.t("Distributore locale") } },
   { brand:"alperia", se:["DEALER","STATO","CODICE PROPOSTA","UTILITY"],
-    cliente:["Nominativo Cliente"], codice:["Codice Proposta"], offerta:["Nome Offerta"], data:["Data Stipula","Data Creazione"],
-    pagamento:["Metodo Pagamento","Applicazione IVA"], servizio:r => /GAS/i.test(r("Utility")) ? "Gas" : "Luce" }
+    servizio:c => /GAS/i.test(c.t("Utility")) ? "Gas" : "Luce",
+    /* nell'export le ultime colonne sono spostate di una */
+    pagamento:c => [c.t("Metodo Pagamento"), c.t("Applicazione IVA")].find(x => /SDD|BOLLETTINO/i.test(x)) || "",
+    col:{ "Agente":c => c.t("Agente/Owner proposta"), "Data firma":c => c.v("Data Stipula") || c.v("Data Creazione"), "Codice contratto":c => c.t("Codice Proposta"), "Codice cliente":c => c.t("Codice Cliente"),
+      "Cliente":c => c.t("Nominativo Cliente"), "Tipo cliente":c => c.t("Tipo cliente"), "Tipologia":c => c.t("Tipo Proposta"), "Offerta":c => c.t("Nome Offerta"),
+      "POD":c => /^IT/i.test(c.t("PDP")) ? c.t("PDP") : "", "PDR":c => /^\d+$/.test(c.t("PDP")) ? c.t("PDP").padStart(14,"0") : "",
+      "Indirizzo fornitura":c => c.t("Indirizzo Fornitura").replace(/\s+-\s+\d{5}\b.*$/,"").replace(/\s+/g," "), "CAP":c => (c.t("Indirizzo Fornitura").match(/ - (\d{5})\b/)||[])[1] || "",
+      "Comune":c => c.t("Comune Fornitura"), "Provincia":c => c.t("Provincia Fornitura"), "Data inizio fornitura":c => c.v("Data Decorrenza"), "Consumo annuo":c => c.v("Consumo Annuale"),
+      "Uso":c => c.t("Tipo Uso EE") || [c.t("Modalità di Spedizione"), c.t("GAS Categoria Uso")].find(x => /USO|RISCALD|DOMESTIC/i.test(x)) || "" } }
 ];
 /* Nomi diversi dello stesso negozio non riconoscibili da soli
    (dai criteri scritti nei fogli "Controllo compensi"). */
@@ -187,6 +222,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur = n => new Intl.NumberFormat("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"}).format(n||0) + " €";
 const cap = s => s ? s[0].toUpperCase()+s.slice(1) : "";
+const maiuscola = s => { const t = String(s||"").toLowerCase(); return cap(t); };
 const contratti = n => n === 1 ? "1 contratto" : n + " contratti";
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
 const mailOk = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(s||"").trim());
@@ -210,7 +246,7 @@ function numero(v){
 }
 /* Date: numero seriale Excel, testo gg/mm/aaaa o aaaa-mm-gg -> aaaa-mm-gg */
 function dataIso(v){
-  if (typeof v === "number" && v > 1){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}` : ""; }
+  if (typeof v === "number" && v > 20000 && v < 80000){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}` : ""; }
   const t = String(v ?? "").trim(); let m;
   if ((m = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/))) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
   if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
@@ -242,23 +278,37 @@ function leggiFile(nomeFile, buffer){
     if (col("COMPENSO") < 0) throw new Error(`nel foglio "${s}" manca la colonna COMPENSO`);
     if (brand && brand !== t.brand) throw new Error("il file contiene dati di brand diversi");
     brand = t.brand; fogli++;
-    const primo = (r, nomi, ok=()=>true) => { for (const n of nomi){ const i = col(n); const v = i<0 ? null : r[i]; if (v !== null && v !== "" && ok(v)) return v; } return ""; };
+    const assenti = new Set();
     for (const r of righe.slice(1)){
-      const g = n => { const i = col(n); return i<0 || r[i]==null ? "" : String(r[i]).trim(); };
-      const negozio = g("DEALER").replace(/\s+/g," "), stato = norm(g("STATO"));
+      const c = {
+        v:(n, passo=0) => { const i = col(n); if (i < 0){ assenti.add(n); return ""; } const x = r[i+passo]; return x == null ? "" : x; },
+        t:n => { const x = String(c.v(n)).replace(/\s+/g," ").trim(); return /^(_|-|N\/A)$/i.test(x) ? "" : x; }
+      };
+      const negozio = c.t("DEALER"), stato = norm(c.t("STATO"));
       if (!negozio && !stato) continue;
-      const ok = stato === "OK", comp = numero(r[col("COMPENSO")]);
+      const ok = stato === "OK", comp = numero(c.v("COMPENSO"));
       if (ok && !negozio){ avvisi.push("una pratica OK senza negozio"); continue; }
-      if (ok && comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${primo(r,t.codice)}`);
       if (!negozio) continue;
-      const pag = norm(primo(r, t.pagamento, v => /SDD|BOLLETTINO|ADDEBITO|DOMICILIAZIONE/i.test(v)));
-      pratiche.push({ brand, negozio, am:norm(g("AM")), ok,
-        cliente:String(primo(r,t.cliente)).trim(), codice:String(primo(r,t.codice)).trim(), offerta:String(primo(r,t.offerta)).replace(/_/g," ").replace(/\s+-\s+(Luce|Gas)$/i,"").trim(),
-        data:dataIso(primo(r,t.data)), servizio:t.servizio(g), pagamento:/BOLLETTINO/.test(pag) ? "Bollettino" : pag ? "Domiciliazione" : "",
+      const i = col("Cod. Agente"); if (i >= 0 && r[i]) agenteDi.push([negozio, String(r[i]).trim()]);
+      const p = { brand, negozio, am:norm(c.t("AM")), ok, servizio:t.servizio(c), compenso:0 };
+      if (ok){
         /* solo le pratiche OK valgono; un importo negativo conta zero */
-        compenso: ok ? Math.max(0, comp||0) : 0 });
-      const ag = g("Cod. Agente"); if (ag) agenteDi.push([negozio, ag]);
+        p.compenso = Math.max(0, comp||0);
+        const pag = t.pagamento(c), d = p.dati = {};
+        for (const [titolo, tipo] of COLONNE){
+          if (!t.col[titolo]) continue;
+          const x = t.col[titolo](c);
+          d[titolo] = tipo === "d" ? dataIso(x) : tipo === "n" ? numero(x) : String(x);
+        }
+        Object.assign(d, { "Negozio":negozio, "Stato":"OK", "Servizio":p.servizio, "Compenso":p.compenso,
+          "Metodo pagamento":/BOLLETTINO/i.test(pag) ? "Bollettino" : /SDD|ADDEBITO|DOMICILIAZIONE/i.test(pag) ? "Domiciliazione" : pag });
+        /* le pratiche di Mario Isernia assegnate a Simone Valido vanno a suo nome */
+        if (negozio === "VALIDO SIMONE" && /ISERNIA/i.test(d["Agente"]||"")) d["Agente"] = negozio;
+        if (comp === null) avvisi.push(`compenso mancante: ${negozio}, contratto ${d["Codice contratto"]}`);
+      }
+      pratiche.push(p);
     }
+    if (assenti.size) avvisi.push(`colonne non trovate nel foglio "${s}": ${[...assenti].join(", ")}`);
   }
   if (!fogli) throw new Error("non riconosco il tracciato: non trovo i fogli di Plenitude, Sorgenia o Alperia");
   const nf = norm(nomeFile).toLowerCase(), buone = pratiche.filter(p => p.ok);
@@ -312,7 +362,7 @@ function ricalcola(){
     b.n++; b.tot += p.compenso; b.righe.push(p); g.n++; g.tot += p.compenso;
   }
   negozi = [...map.values()].sort((a,b) => b.tot-a.tot || a.nome.localeCompare(b.nome,"it"));
-  negozi.forEach(g => Object.values(g.brand).forEach(b => b.righe.sort((x,y) => x.data.localeCompare(y.data) || x.codice.localeCompare(y.codice))));
+  negozi.forEach(g => Object.values(g.brand).forEach(b => b.righe.sort((x,y) => x.dati["Data firma"].localeCompare(y.dati["Data firma"]) || x.dati["Codice contratto"].localeCompare(y.dati["Codice contratto"]))));
   const ams = [...new Set(negozi.map(g => g.am).filter(Boolean))].sort(), v = $("fAm").value;
   $("fAm").innerHTML = '<option value="">Tutti gli AM</option>' + ams.map(a => `<option${a===v?" selected":""}>${esc(a)}</option>`).join("");
   selezioneIniziale(); disegna();
@@ -365,7 +415,7 @@ function disegna(){
         <small>${m ? esc(m) : '<span class="tag ko">Email mancante</span>'}${inv ? ` <span class="tag ok">Inviata il ${esc(new Date(inv.quando).toLocaleDateString("it-IT"))}</span>` + (Math.abs(inv.tot-g.tot)>.005 ? ' <span class="tag wa">Importo cambiato dopo l\'invio</span>' : "") : ""}</small></td>
       <td>${esc(g.am)}</td>` + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="n">${x ? `${eur(x.tot)}<small>${x.n}</small>` : "–"}</td>`; }).join("")
       + `<td class="n"><b>${eur(g.tot)}</b><small>${g.n}</small></td>
-      <td><div class="act"><button class="btn sm" data-a="pdf">PDF</button><button class="btn sm" data-a="wa">WhatsApp</button><button class="btn sm" data-a="mail">Mail</button></div></td></tr>`;
+      <td><div class="act"><button class="btn sm" data-a="xls">Excel</button><button class="btn sm" data-a="wa">WhatsApp</button><button class="btn sm" data-a="mail">Mail</button></div></td></tr>`;
   }).join("") || `<tr><td colspan="8" class="empty">${Object.keys(file).length ? "Nessun negozio con compensi per questa ricerca." : "Carica i file Excel del mese per vedere i negozi."}</td></tr>`;
   const som = (f) => buoni.reduce((a,g) => a+f(g), 0);
   $("foot").innerHTML = buoni.length ? `<tr><td></td><td>${buoni.length} negozi</td><td></td>` + BRANDS.map(b => `<td class="n">${eur(som(g => g.brand[b.id]?.tot||0))}<small>${som(g => g.brand[b.id]?.n||0)}</small></td>`).join("") + `<td class="n">${eur(som(g=>g.tot))}<small>${som(g=>g.n)}</small></td><td></td></tr>` : "";
@@ -375,67 +425,57 @@ function disegna(){
 function pulsanti(){
   const n = scelti().length, tot = visibili().filter(pagato).length;
   const nm = scelti().filter(emailDi).length;
-  $("bMail").disabled = !n; $("bPdf").disabled = !n;
+  $("bMail").disabled = !n; $("bXls").disabled = !n;
   $("bMail").textContent = nm ? `Invia mail a ${nm} negozi` : "Invia mail";
-  $("bPdf").textContent = n ? `Scarica ${n} PDF` : "Scarica PDF";
+  $("bXls").textContent = n ? `Scarica ${n} Excel` : "Scarica Excel";
   $("all").checked = n > 0 && n === tot; $("all").indeterminate = n > 0 && n < tot; $("all").disabled = !tot;
 }
 
-/* ============ PDF ============ */
-/* i font standard del PDF coprono solo i caratteri occidentali */
-const pdfTxt = s => String(s ?? "").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/[^\x20-\x7E\xA0-\xFF€]/g,"");
-const nomePdf = g => `Rendicontazione ${periodo()} - ${g.nome.replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N} .&'_-]/gu,"").trim().replace(/\.+$/,"").slice(0,70)}.pdf`;
+/* ============ EXCEL DEL NEGOZIO ============ */
+const nomeFile = g => `Rendicontazione ${periodo()} - ${g.nome.replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N} .&'_-]/gu,"").trim().replace(/\.+$/,"").slice(0,70)}.xlsx`;
+const TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-function creaPdf(g){
-  const doc = new jspdf.jsPDF({ unit:"mm", format:"a4" }), W = 210, M = 14;
-  doc.setProperties({ title:pdfTxt(`Rendicontazione ${periodo()} - ${g.nome}`) });
-  doc.setFillColor(11,110,106); doc.rect(0,0,W,30,"F");
-  doc.setTextColor(255).setFont("helvetica","bold").setFontSize(17).text(pdfTxt(`Rendicontazione ${periodo()}`), M, 13);
-  doc.setFontSize(11.5).setFont("helvetica","normal").text(doc.splitTextToSize(pdfTxt(g.nome), W-2*M).slice(0,2), M, 21);
-  let y = 37; doc.setTextColor(20,32,43);
+/* Un foglio di riepilogo e un foglio per ogni brand venduto. */
+async function creaExcel(g){
+  const wb = new ExcelJS.Workbook(); wb.creator = "E2K Distribution";
+  const pieno = argb => ({ type:"pattern", pattern:"solid", fgColor:{argb} }), riga = { style:"thin", color:{argb:"FFD5DDE3"} };
+  const bordi = { top:riga, bottom:riga, left:riga, right:riga }, EURO = '#,##0.00 "€"';
   const usati = BRANDS.filter(b => g.brand[b.id]);
-  doc.autoTable({ startY:y, margin:{left:M,right:M}, theme:"plain",
-    head:[["Brand","Contratti","Compenso"]],
-    body: usati.map(b => [b.nome, g.brand[b.id].n, eur(g.brand[b.id].tot)]),
-    foot:[["Totale", g.n, eur(g.tot)]],
-    styles:{ fontSize:11, cellPadding:2.4, textColor:[20,32,43], lineColor:[221,228,234], lineWidth:{bottom:.2} },
-    headStyles:{ fillColor:[232,238,241], fontSize:9.5 }, footStyles:{ fontStyle:"bold", fontSize:12.5, fillColor:[229,245,237] },
-    columnStyles:{ 1:{halign:"right",cellWidth:38}, 2:{halign:"right",cellWidth:48} },
-    didParseCell:d => { if (d.section !== "body" && d.column.index) d.cell.styles.halign = "right"; if (d.section==="body" && !d.column.index){ d.cell.styles.textColor = usati[d.row.index].rgb; d.cell.styles.fontStyle = "bold"; } }
-  });
-  y = doc.lastAutoTable.finalY + 10;
+
+  const r = wb.addWorksheet("Riepilogo", { pageSetup:{ paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0 } });
+  r.columns = [{width:34},{width:16},{width:12},{width:16}];
+  r.mergeCells("A1:D1"); r.getCell("A1").value = `Rendicontazione ${periodo()}`; r.getCell("A1").font = { bold:true, size:16 };
+  r.mergeCells("A2:D2"); r.getCell("A2").value = g.nome; r.getCell("A2").font = { size:12 };
+  const aggiungi = (v, stile={}) => { const x = r.addRow(v); for (let i=1;i<=4;i++){ const c = x.getCell(i); c.border = bordi; if (stile.font) c.font = stile.font; if (stile.fill) c.fill = stile.fill; if (i>2) c.alignment = { horizontal:"right" }; } x.getCell(4).numFmt = EURO; return x; };
+  r.addRow([]); aggiungi(["Brand","Servizio","Contratti","Compenso"], { font:{bold:true}, fill:pieno("FFE8EEF1") });
   for (const b of usati){
-    const x = g.brand[b.id];
-    if (y > 245){ doc.addPage(); y = 18; }
-    const serv = {}; x.righe.forEach(r => serv[r.servizio] = (serv[r.servizio]||0)+1);
-    doc.setFillColor(...b.rgb); doc.rect(M,y,W-2*M,9,"F");
-    doc.setTextColor(255).setFont("helvetica","bold").setFontSize(12).text(b.nome, M+3, y+6.1);
-    doc.setFont("helvetica","normal").setFontSize(10).text(pdfTxt(Object.entries(serv).map(([k,n]) => `${k} ${n}`).join("   ")), W-M-3, y+6, {align:"right"});
-    const utenze = [...new Set(x.righe.map(r => r.negozio))];
-    y += 9;
-    if (utenze.length > 1){
-      const t = doc.splitTextToSize(pdfTxt("Utenze comprese: " + utenze.join("; ")), W-2*M);
-      doc.setTextColor(93,107,120).setFontSize(8.5).text(t, M, y+4.5); y += 2 + t.length*3.8;
+    const x = g.brand[b.id], serv = new Map();
+    x.righe.forEach(p => { const s = serv.get(p.servizio) || [0,0]; s[0]++; s[1] += p.compenso; serv.set(p.servizio, s); });
+    for (const n of ["Luce","Gas","Fibra","Pannello"]) if (serv.has(n)) aggiungi([b.nome, n, ...serv.get(n)]);
+    aggiungi([`Totale ${b.nome}`, "", x.n, x.tot], { font:{bold:true,color:{argb:"FFFFFFFF"}}, fill:pieno(b.argb) });
+  }
+  aggiungi(["Totale", "", g.n, g.tot], { font:{bold:true,size:13}, fill:pieno("FFFFF2A8") });
+
+  for (const b of usati){
+    const x = g.brand[b.id], previste = new Set(["Negozio","Stato","Servizio","Metodo pagamento","Compenso", ...TRACCIATI.filter(t => t.brand===b.id).flatMap(t => Object.keys(t.col))]);
+    const cols = COLONNE.filter(c => previste.has(c[0])), ws = wb.addWorksheet(b.nome, { views:[{state:"frozen",ySplit:1}], pageSetup:{ paperSize:9, orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0, printTitlesRow:"1:1" } });
+    ws.columns = cols.map(c => ({ width:c[2] }));
+    const h = ws.addRow(cols.map(c => c[0])); h.height = 32;
+    h.eachCell(c => { c.font = { bold:true, color:{argb:"FFFFFFFF"} }; c.fill = pieno(b.argb); c.border = bordi; c.alignment = { vertical:"middle", horizontal:"center", wrapText:true }; });
+    for (const p of x.righe){
+      const w = ws.addRow(cols.map(([t,tipo]) => { const v = p.dati[t]; return v === undefined || v === null || v === "" ? null : tipo === "d" ? new Date(v+"T00:00:00Z") : v; }));
+      cols.forEach(([,tipo],i) => { const c = w.getCell(i+1); c.border = bordi; c.alignment = { vertical:"middle", horizontal:tipo==="t" ? "left" : "right" };
+        if (tipo === "d") c.numFmt = "dd/mm/yyyy"; if (tipo === "n") c.numFmt = Number.isInteger(c.value) ? "#,##0" : "#,##0.0#"; if (tipo === "e"){ c.numFmt = EURO; c.fill = pieno("FFFFF2A8"); } });
     }
-    doc.autoTable({ startY:y, margin:{left:M,right:M,top:16,bottom:16}, theme:"striped", showFoot:"lastPage", rowPageBreak:"avoid",
-      head:[["Data","Contratto","Cliente","Servizio","Offerta","Pagamento","Compenso"]],
-      body:x.righe.map(r => [dataIt(r.data), r.codice, r.cliente, r.servizio, r.offerta, r.pagamento, eur(r.compenso)].map(pdfTxt)),
-      foot:[[{content:`Totale ${b.nome}: ${contratti(x.n)}`,colSpan:6},{content:eur(x.tot),styles:{halign:"right"}}]],
-      styles:{ fontSize:8, cellPadding:1.5, textColor:[20,32,43], overflow:"linebreak" },
-      headStyles:{ fillColor:[232,238,241], textColor:[20,32,43] }, alternateRowStyles:{ fillColor:[247,249,250] },
-      footStyles:{ fillColor:[232,238,241], textColor:b.rgb, fontSize:9.5 },
-      columnStyles:{ 0:{cellWidth:17}, 1:{cellWidth:27}, 3:{cellWidth:16}, 4:{cellWidth:42}, 5:{cellWidth:24}, 6:{cellWidth:20,halign:"right"} },
-      didParseCell:d => { if (d.section==="head" && d.column.index===6) d.cell.styles.halign = "right"; }
-    });
-    y = doc.lastAutoTable.finalY + 10;
+    ws.autoFilter = { from:{row:1,column:1}, to:{row:x.n+1,column:cols.length} };
+    const lettera = ws.getColumn(cols.length).letter, tot = ws.addRow([]);
+    tot.getCell(1).value = `Totale ${b.nome}: ${contratti(x.n)}`;
+    tot.getCell(cols.length).value = { formula:`SUM(${lettera}2:${lettera}${x.n+1})`, result:x.tot }; tot.getCell(cols.length).numFmt = EURO;
+    for (let i=1;i<=cols.length;i++){ const c = tot.getCell(i); c.font = { bold:true }; c.fill = pieno("FFE8EEF1"); c.border = bordi; }
   }
-  const tot = doc.getNumberOfPages();
-  for (let i=1;i<=tot;i++){
-    doc.setPage(i); doc.setFont("helvetica","normal").setFontSize(8).setTextColor(93,107,120);
-    doc.text(doc.splitTextToSize(pdfTxt(`E2K Distribution - ${g.nome}`),140)[0], M, 290); doc.text(`Pagina ${i} di ${tot}`, W-M, 290, {align:"right"});
-  }
-  return doc;
+  return new Blob([await wb.xlsx.writeBuffer()], { type:TIPO_XLSX });
 }
+const base64 = blob => new Promise((ok,no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(",").pop()); f.onerror = no; f.readAsDataURL(blob); });
 
 /* ============ TESTI ============ */
 const righeBrand = g => BRANDS.filter(b => g.brand[b.id]).map(b => `- ${b.nome}: ${contratti(g.brand[b.id].n)}, ${eur(g.brand[b.id].tot)}`).join("\n");
@@ -450,7 +490,7 @@ ${righeBrand(g)}
 Totale contratti: ${g.n}
 Totale compensi: ${eur(g.tot)}
 
-Nel PDF trovi il dettaglio delle pratiche, separato per brand, che ti chiedo di verificare.
+Nel file Excel trovi il dettaglio delle pratiche, con un foglio per ogni brand, che ti chiedo di verificare.
 La fattura verrà emessa in questi giorni tenendo conto di questa produzione. Dovesse mancare qualcosa ti chiedo di segnalarmelo oggi altrimenti verrà inserito nella prossima rendicontazione.
 
 Grazie
@@ -460,7 +500,7 @@ const testoWa = g =>
 Ecco il riepilogo della rendicontazione di ${periodo()} per ${g.nome}:
 ${righeBrand(g)}
 Totale: ${contratti(g.n)}, ${eur(g.tot)}.
-Al tuo indirizzo mail trovi il PDF con il dettaglio.`;
+Al tuo indirizzo mail trovi il file Excel con il dettaglio.`;
 
 /* ============ INVIO ============ */
 async function chiama(path, body, ms=90000){
@@ -473,11 +513,11 @@ async function chiama(path, body, ms=90000){
   } finally { clearTimeout(t); }
 }
 async function controllaServer(){
-  try{ const j = await chiama("/api/health", null, 2500); serverOn = j.versione >= 2; serverFrom = j.from || ""; $("server").textContent = serverOn ? `Invio mail: attivo (${serverFrom})` : "Invio mail: server da riavviare"; }
+  try{ const j = await chiama("/api/health", null, 2500); serverOn = j.versione >= 3; serverFrom = j.from || ""; $("server").textContent = serverOn ? `Invio mail: attivo (${serverFrom})` : "Invio mail: server da riavviare"; }
   catch{ serverOn = false; $("server").textContent = "Invio mail: spento"; }
   $("server").classList.toggle("on", serverOn);
 }
-const spedisci = (g, to, prova) => chiama("/api/send", { to, subject:(prova?"[PROVA] ":"")+oggetto(g), text:testoMail(g), filename:nomePdf(g), pdf:creaPdf(g).output("datauristring").split(",").pop() });
+const spedisci = async (g, to, prova) => chiama("/api/send", { to, subject:(prova?"[PROVA] ":"")+oggetto(g), text:testoMail(g), filename:nomeFile(g), excel:await base64(await creaExcel(g)) });
 
 let daInviare = [];
 async function apriInvio(lista){
@@ -562,18 +602,18 @@ $("all").onchange = e => { visibili().filter(pagato).forEach(g => { toccati.add(
 $("rows").addEventListener("change", e => { if (!e.target.matches(".ck")) return; const g = trova(e); toccati.add(g.nome); e.target.checked ? sel.add(g.nome) : sel.delete(g.nome); pulsanti(); });
 $("rows").addEventListener("click", async e => {
   const a = e.target.dataset.a; if (!a) return; const g = trova(e);
-  if (a === "pdf") window.open(URL.createObjectURL(creaPdf(g).output("blob")), "_blank");
+  if (a === "xls") scarica(await creaExcel(g), nomeFile(g));
   if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(testoWa(g)), "_blank", "noopener");
   if (a === "mail"){
     if (!emailDi(g)){ alert(`Manca l'email di ${g.nome}. Inseriscila nella Rubrica email.`); return; }
     await controllaServer();
     if (serverOn) return apriInvio([g]);
-    scarica(creaPdf(g).output("blob"), nomePdf(g));
-    alert("Il programma di invio è spento: ho scaricato il PDF e apro la mail già scritta. Allega tu il PDF.");
+    scarica(await creaExcel(g), nomeFile(g));
+    alert("Il programma di invio è spento: ho scaricato il file Excel e apro la mail già scritta. Allega tu il file.");
     location.href = `mailto:${encodeURIComponent(emailDi(g))}?subject=${encodeURIComponent(oggetto(g))}&body=${encodeURIComponent(testoMail(g))}`;
   }
 });
-$("bPdf").onclick = async () => { for (const g of scelti()){ scarica(creaPdf(g).output("blob"), nomePdf(g)); await new Promise(r=>setTimeout(r,300)); } };
+$("bXls").onclick = async () => { for (const g of scelti()){ scarica(await creaExcel(g), nomeFile(g)); await new Promise(r=>setTimeout(r,300)); } };
 $("bMail").onclick = () => apriInvio(scelti());
 $("dGo").onclick = invia;
 $("dTest").onclick = async () => { const b = $("dTest"); b.disabled = true; b.textContent = "Invio la prova…"; try{ await spedisci(daInviare[0], serverFrom, true); b.textContent = `Prova inviata a ${serverFrom}`; }catch(e){ b.textContent = "Prova non riuscita"; alert("Prova non riuscita: "+e.message); } };
@@ -587,7 +627,7 @@ $("rRows").addEventListener("change", e => {
   if (e.target.matches(".em")) e.target.style.borderColor = salvaMail(g, e.target.value) ? "var(--ok)" : "var(--ko)";
   if (e.target.matches(".un") && e.target.value){
     const a = e.target.value;
-    if (confirm(`Unire "${g.nome}" a "${a}"?\nRiceverà una sola mail con un solo PDF.`)){ unioni[g.nome] = a; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); } else e.target.value = "";
+    if (confirm(`Unire "${g.nome}" a "${a}"?\nRiceverà una sola mail con un solo file.`)){ unioni[g.nome] = a; scrivi(LS.unioni, unioni); ricalcola(); rubrica(); } else e.target.value = "";
   }
 });
 $("rRows").addEventListener("click", e => {

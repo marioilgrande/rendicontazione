@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /* Programma locale che spedisce le rendicontazioni via SMTP Register.
-   Il PDF arriva già pronto dal pannello. */
+   Il file Excel arriva già pronto dal pannello. */
 const PORT = Number(process.env.PORT || 5170);
 const PAUSA = Number(process.env.SEND_DELAY_MS || 600);
 const PAGINA = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "index.html");
@@ -37,7 +37,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit:"20mb" }));
 
 app.get("/", (_q, res) => res.sendFile(PAGINA));
-app.get("/api/health", (_q, res) => PRONTO ? res.json({ ok:true, versione:2, from:MITTENTE }) : res.status(500).json({ ok:false, error:"SMTP non configurato: controlla il file .env" }));
+app.get("/api/health", (_q, res) => PRONTO ? res.json({ ok:true, versione:3, from:MITTENTE }) : res.status(500).json({ ok:false, error:"SMTP non configurato: controlla il file .env" }));
 app.get("/api/verify-smtp", async (_q, res) => {
   try{ if (!posta) throw new Error("SMTP non configurato"); await posta.verify(); res.json({ ok:true }); }
   catch(e){ res.status(500).json({ ok:false, error:String(e?.message || e) }); }
@@ -46,17 +46,17 @@ app.get("/api/verify-smtp", async (_q, res) => {
 /* Una mail alla volta, con una pausa per non superare i limiti di Register. */
 let coda = Promise.resolve();
 app.post("/api/send", (req, res) => {
-  const { to, subject, text, filename, pdf } = req.body || {};
-  const allegato = Buffer.from(String(pdf || ""), "base64");
+  const { to, subject, text, filename, excel } = req.body || {};
+  const allegato = Buffer.from(String(excel || ""), "base64");
   const errore = !posta ? "SMTP non configurato"
     : !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(to || "")) ? "indirizzo non valido"
     : !subject || !text ? "oggetto o testo mancante"
-    : allegato.subarray(0, 5).toString() !== "%PDF-" ? "PDF mancante o non valido" : "";
+    : allegato.subarray(0, 4).toString("latin1") !== "PK\u0003\u0004" ? "file Excel mancante o non valido" : "";
   if (errore) return res.status(400).json({ ok:false, error:errore });
   coda = coda.then(async () => {
     try{
       const r = await posta.sendMail({ from:{ name:process.env.SMTP_FROM_NAME || "", address:MITTENTE }, to, subject, text,
-        attachments:[{ filename:String(filename || "rendicontazione.pdf"), content:allegato, contentType:"application/pdf" }] });
+        attachments:[{ filename:String(filename || "rendicontazione.xlsx"), content:allegato, contentType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }] });
       if (!r.accepted?.length) throw new Error("indirizzo rifiutato dal server di posta");
       console.log(`  inviata a ${to}`);
       res.json({ ok:true, id:r.messageId });

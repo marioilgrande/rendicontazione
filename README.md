@@ -1,6 +1,6 @@
 # Rendicontazione negozi
 
-Pannello mensile: carica gli Excel dei compensi Plenitude, Sorgenia e Alperia, crea per ogni negozio un PDF con la produzione separata per brand e lo invia via mail. Riepilogo anche su WhatsApp.
+Pannello mensile: carica gli Excel dei compensi Plenitude, Sorgenia e Alperia, crea per ogni negozio un file Excel con un foglio per ogni brand e lo invia via mail. Riepilogo anche su WhatsApp.
 
 ## Ogni mese
 
@@ -16,6 +16,8 @@ Pannello mensile: carica gli Excel dei compensi Plenitude, Sorgenia e Alperia, c
 - Fogli letti: `DB COMMODITY` e `DB FIBRA` (Plenitude), `Database` (Sorgenia), `Export` (Alperia), riconosciuti dalle intestazioni e non dal nome.
 - Chi non ha compensi non riceve nulla e viene elencato.
 - Le "seconde utenze" e gli stessi negozi scritti in modo diverso (stesse parole e stesso AM) diventano un negozio solo. Gli altri casi: "Unisci a" nella rubrica o `ACCORPA` in `index.html`.
+
+Le colonne dell'Excel si decidono in `COLONNE` e `TRACCIATI` (`index.html`). Nell'export Sorgenia la data di inizio fornitura è dieci colonne dopo la sua intestazione, in Alperia le ultime colonne sono spostate di una.
 
 ## Struttura
 
