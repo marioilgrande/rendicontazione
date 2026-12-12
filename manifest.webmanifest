@@ -1,0 +1,16 @@
+{
+  "name": "Rendicontazione negozi",
+  "short_name": "Rendiconti",
+  "description": "Compensi mensili dei negozi Plenitude, Sorgenia e Alperia, con lo storico.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#078f8a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

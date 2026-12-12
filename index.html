@@ -2,9 +2,16 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#078f8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rendiconti">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>Rendicontazione Contratti</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23078f8a'/%3E%3Cpath d='M9 23V9h8a5 5 0 0 1 0 10h-4' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="favicon-32.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -381,8 +388,26 @@
     [hidden]{ display:none !important; }
     button:focus-visible, input:focus-visible, select:focus-visible{ outline:3px solid var(--tiffany-darker); outline-offset:1px; }
 
+    .topbar{ padding-top:calc(16px + env(safe-area-inset-top)); }
+    button.file-pill{ cursor:pointer; }
+    button.file-pill:hover{ background:rgba(255,255,255,.28); }
+    .prev-testo{ white-space:pre-wrap; font-family:inherit; font-size:13px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin:2px 0 12px; }
+    .su{ color:var(--ok); font-weight:700; } .giu{ color:var(--ko); font-weight:700; }
+    #stNegozi tr.det td{ white-space:normal; background:#f8fafc; }
+    #stNegozi tr[data-n]{ cursor:pointer; }
+
     @media (max-width: 768px){
       .file-cards{ grid-template-columns:1fr; }
+      .form-control, .form-select{ font-size:16px; }
+      .topbar{ padding-top:calc(12px + env(safe-area-inset-top)); position:static; }
+      .topbar .sub{ display:none; }
+      /* su telefono le righe delle tabelle diventano schede */
+      .schede thead{ display:none; }
+      .schede, .schede tbody, .schede tr, .schede td{ display:block; width:100%; }
+      .schede tr{ border-bottom:1px solid var(--border); padding:8px 2px; }
+      .schede td{ border:0 !important; padding:2px 8px !important; white-space:normal; text-align:left; }
+      .schede td[data-l]::before{ content:attr(data-l) ": "; color:var(--muted); font-weight:600; }
+      .table-wrap.pivot, .table-wrap.storico{ max-height:none; }
       .topbar{ padding:12px 14px; }
       .topbar h1{ font-size:17px; }
     }
@@ -396,10 +421,14 @@
           <h1>Rendicontazione Contratti</h1>
           <div class="sub">Plenitude · Sorgenia · Alperia</div>
         </div>
-        <div id="filePill" class="file-pill empty"><span class="dot"></span><span id="filePillTxt">File: nessuno</span></div>
+        <div class="d-flex flex-wrap gap-2">
+          <div id="filePill" class="file-pill empty"><span class="dot"></span><span id="filePillTxt">File: nessuno</span></div>
+          <button id="btnAccount" class="file-pill" type="button">☁ Accedi</button>
+        </div>
       </div>
       <div class="top-actions">
         <button id="tabMain" class="tabbtn active" type="button">Rendicontazione</button>
+        <button id="tabStorico" class="tabbtn" type="button">Storico</button>
         <button id="tabEmails" class="tabbtn" type="button">Rubrica Email Negozi</button>
       </div>
     </div>
@@ -420,6 +449,8 @@
               <input id="fileInput" type="file" class="form-control" accept=".xlsx,.xls" multiple style="max-width:300px;" aria-label="File Excel del mese">
               <select id="mese" class="form-select" style="width:auto;" aria-label="Mese"></select>
               <input id="anno" class="form-control" inputmode="numeric" maxlength="4" style="width:76px;" aria-label="Anno">
+              <select id="meseCloud" class="form-select" style="width:auto;" aria-label="Mese salvato online" hidden></select>
+              <button id="btnSalvaCloud" class="btn btn-tiffany" hidden>☁ Salva il mese online</button>
               <button id="btnReset" class="btn btn-outline-danger">Reset</button>
             </div>
           </div>
@@ -498,7 +529,7 @@
           </div>
           <div class="card-body-tight">
             <div class="table-wrap pivot">
-              <table class="table table-sm table-hover table-striped align-middle">
+              <table class="table table-sm table-hover table-striped align-middle schede">
                 <thead><tr><th>Dealer</th><th class="num">Pratiche OK</th><th class="num">Fatturato OK</th><th class="num">Plenitude</th><th class="num">Sorgenia</th><th class="num">Alperia</th><th>Azioni</th></tr></thead>
                 <tbody id="pivotBody"></tbody>
               </table>
@@ -527,12 +558,46 @@
       </div>
     </div>
 
+    <!-- STORICO -->
+    <div id="viewStorico" class="view"><div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title"><span class="accent"></span>Storico rendicontazioni</div>
+          <div class="hint">Mesi salvati online, dal più recente.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <select id="stAm" class="form-select" style="width:auto;" aria-label="Area manager dello storico"></select>
+          <input id="stCerca" class="form-control" style="max-width:240px;" placeholder="Cerca negozio…" aria-label="Cerca negozio nello storico">
+        </div>
+      </div>
+      <div class="card-body-tight">
+        <div id="stVuoto" class="mb-2"></div>
+        <div id="stDati">
+          <div class="section-title">Andamento del totale</div>
+          <div class="table-wrap storico mb-3">
+            <table class="table table-sm align-middle schede">
+              <thead><tr><th>Mese</th><th class="num">Negozi pagati</th><th class="num">Pratiche OK</th><th class="num">KO</th><th class="num">Compensi</th><th class="num">Rispetto al mese prima</th></tr></thead>
+              <tbody id="stMesi"></tbody>
+            </table>
+          </div>
+          <div class="section-title">Negozi</div>
+          <div class="table-wrap storico">
+            <table class="table table-sm table-hover align-middle schede">
+              <thead><tr id="stHead"></tr></thead>
+              <tbody id="stNegozi"></tbody>
+            </table>
+          </div>
+          <div class="mini-note mt-2">Tocca un negozio per vedere i brand mese per mese.</div>
+        </div>
+      </div>
+    </div></div>
+
     <!-- RUBRICA -->
     <div id="viewEmails" class="view"><div class="card">
       <div class="card-head">
         <div>
           <div class="card-title"><span class="accent"></span>Rubrica Email Negozi</div>
-          <div class="hint">Le email restano salvate in questo browser.</div>
+          <div class="hint">Le email restano salvate in questo browser e, dopo l'accesso, anche online.</div>
         </div>
         <div class="d-flex flex-wrap gap-2">
           <div class="stat-card mini"><div class="label">Negozi del mese</div><div class="value" id="edTot">0</div></div>
@@ -563,6 +628,37 @@
         <div class="mini-note mt-2">"Unisci a" serve quando lo stesso negozio ha nomi diversi nei file dei brand: riceverà un solo file.</div>
       </div>
     </div></div>
+  </div>
+
+  <!-- ACCESSO -->
+  <div id="loginModal" class="modal-backdrop-custom" role="dialog" aria-modal="true" aria-label="Accedi">
+    <form id="loginForm" class="modal-card" style="max-width:420px;">
+      <div class="modal-head"><div class="title">Accedi</div><button class="close" id="loginX" type="button" aria-label="Chiudi">&times;</button></div>
+      <div class="modal-body">
+        <label class="section-title" for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" class="form-control mb-2" autocomplete="username" required>
+        <label class="section-title" for="loginPwd">Password</label>
+        <input id="loginPwd" type="password" class="form-control mb-2" autocomplete="current-password" required>
+        <div id="loginErr" class="text-danger fw-semibold mb-2" role="alert"></div>
+        <div class="mini-note">Stessa email e password di Bilancio di Casa e Ospitalità.</div>
+      </div>
+      <div class="modal-foot"><span></span><div class="d-flex gap-2"><button id="loginAnnulla" class="btn btn-outline-secondary" type="button">Annulla</button><button id="loginOk" class="btn btn-tiffany" type="submit">Accedi</button></div></div>
+    </form>
+  </div>
+
+  <!-- ANTEPRIMA MAIL -->
+  <div id="prevModal" class="modal-backdrop-custom" role="dialog" aria-modal="true" aria-label="Anteprima mail">
+    <div class="modal-card" style="max-width:720px;">
+      <div class="modal-head"><div class="title">Anteprima mail</div><button class="close" id="prevX" type="button" aria-label="Chiudi">&times;</button></div>
+      <div class="modal-body">
+        <div class="section-title">A</div><div id="prevTo" class="mb-2"></div>
+        <div class="section-title">Oggetto</div><div id="prevOgg" class="mb-2 fw-bold"></div>
+        <div class="section-title">Testo</div><pre id="prevTesto" class="prev-testo"></pre>
+        <div class="section-title">Allegato</div><div class="mb-3"><button id="prevXls" class="btn btn-sm btn-outline-primary text-start" type="button" style="white-space:normal;"></button></div>
+        <div class="section-title">Messaggio WhatsApp</div><pre id="prevWa" class="prev-testo"></pre>
+      </div>
+      <div class="modal-foot"><div class="mini-note" id="prevStato"></div><div class="d-flex flex-wrap gap-2"><button id="prevWaBtn" class="btn btn-wa" type="button">Apri WhatsApp</button><button id="prevChiudi" class="btn btn-outline-secondary" type="button">Chiudi</button></div></div>
+    </div>
   </div>
 
   <!-- SELEZIONE NEGOZI -->
@@ -723,7 +819,12 @@ const ACCORPA = {
 const ALIAS_EMAIL = { "EURO TEAM S.A.S. DI MECCOLA LUNA":"EUROTEAM SNC DI MECCOLA LUNA E MICHELE" };
 /* Il portale si apre sui negozi di questo area manager. */
 const MIO_AM = "ISERNIA";
-const LS = { mail:"rendicontazione_dealerEmailMap_v1", unioni:"rendicontazione_unioni_v1", inviati:"rendicontazione_inviati_v1" };
+const LS = { mail:"rendicontazione_dealerEmailMap_v1", unioni:"rendicontazione_unioni_v1", inviati:"rendicontazione_inviati_v1", sync:"rendicontazione_sync_v1" };
+/* Archivio online (Supabase, progetto condiviso con Bilancio di Casa): tabelle rend_*,
+   leggibili solo da chi è in rend_membri. La chiave pubblica è fatta per stare nella pagina. */
+const SUPABASE_URL = "https://scmqyyyzfftvlqgotkpz.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNjbXF5eXl6ZmZ0dmxxZ290a3B6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NTA2NTMsImV4cCI6MjA5MjAyNjY1M30.eahPJIlqzJDjnKSN40Dh7BhHqKVhdKyvr1PGWq0pBTg";
+const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 
 /* ============ UTILITÀ ============ */
 const $ = id => document.getElementById(id);
@@ -735,7 +836,8 @@ const contratti = n => n === 1 ? "1 contratto" : n + " contratti";
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
 const mailOk = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(s||"").trim());
 const leggi = (k) => { try{ const v = JSON.parse(localStorage.getItem(k)||"{}"); return v && typeof v==="object" ? v : {}; }catch{ return {}; } };
-const scrivi = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{ alert("Il browser non permette di salvare i dati di questa pagina."); } };
+/* remoto = dato appena arrivato dall'archivio online: non va rimandato indietro */
+const scrivi = (k,v,remoto) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{ alert("Il browser non permette di salvare i dati di questa pagina."); } if (!remoto) cambiato(k); };
 
 /* Nome negozio senza forma giuridica: serve a riconoscere lo stesso
    negozio scritto in modo diverso (ordine delle parole o spazi). */
@@ -835,7 +937,8 @@ async function caricaFile(lista){
   for (const f of lista){
     try{
       const d = leggiFile(f.name, await f.arrayBuffer());
-      file[d.brand] = d;
+      d.sorgente = f;   // il file originale, per salvarlo online
+      file[d.brand] = d; $("meseCloud").value = "";
       if (d.mese) $("mese").value = d.mese;
       if (d.anno) $("anno").value = d.anno;
       Object.entries(d.mails).forEach(([n,s]) => { if (s.size === 1) mailAgenti[n] = [...s][0]; });
@@ -1023,7 +1126,7 @@ function disegna(){
   $("filePillTxt").textContent = caricati.length ? `File: ${caricati.length} di 3 · ${periodo()}` : "File: nessuno";
   $("fileCards").innerHTML = BRANDS.map(b => {
     const f = file[b.id], av = f ? f.avvisi.concat(mesi.size > 1 ? [`mese del file: ${f.mese || "non indicato"}`] : []) : [];
-    return `<div class="fc" style="--b:var(--${b.id})"><strong>${b.nome}</strong> ` + (f ? `<span class="mini-note">${esc(f.nome)} · ${f.n} pratiche OK</span>` + av.slice(0,4).map(a => `<div class="err">${esc(a)}</div>`).join("") : `<span class="mini-note">file non caricato</span>`) + "</div>";
+    return `<div class="fc" style="--b:var(--${b.id})"><strong>${b.nome}</strong> ` + (f ? `<span class="mini-note">${esc(f.nome)} · ${f.n} pratiche OK${f.salvato ? ` · salvato online il ${new Date(f.salvato).toLocaleDateString("it-IT")}` : ""}</span>${f.path ? ` <button class="btn btn-sm btn-link p-0 ms-1" type="button" data-orig="${esc(f.path)}" data-nome="${esc(f.nome)}">Scarica originale</button>` : ""}` + av.slice(0,4).map(a => `<div class="err">${esc(a)}</div>`).join("") : `<span class="mini-note">file non caricato</span>`) + "</div>";
   }).join("");
 
   const perim = negozi.filter(g => !$("amFilter").value || g.am === $("amFilter").value);
@@ -1042,9 +1145,9 @@ function disegna(){
     const m = emailDi(g), inv = giaInviata(g), altri = [...g.nomi].filter(n => n !== g.nome);
     return `<tr data-n="${esc(g.nome)}"><td class="vai"><strong>${esc(g.nome)}</strong>${altri.length ? `<div class="mini-note">Comprende: ${esc(altri.join(", "))}</div>` : ""}
       <div class="mini-note">${m ? esc(m) : '<span class="pill-missing">EMAIL MANCANTE</span>'}${inv ? ` <span class="pill-ok">Inviata il ${new Date(inv.quando).toLocaleDateString("it-IT")}</span>${Math.abs(inv.tot-g.tot)>.005 ? ' <span class="pill-missing">Importo cambiato dopo l\'invio</span>' : ""}` : ""}</div></td>
-      <td class="num mono">${g.n}</td><td class="num mono"><strong>${eur(g.tot)}</strong></td>`
-      + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="num mono">${x ? `${eur(x.tot)} <span class="mini-note">(${x.n})</span>` : nKo(g,b.id) ? `<span class="mini-note">${nKo(g,b.id)} KO</span>` : "—"}</td>`; }).join("")
-      + `<td><button class="btn btn-sm btn-wa" data-a="wa">WhatsApp</button> <button class="btn btn-sm btn-outline-primary" data-a="xls">Excel</button> <button class="btn btn-sm btn-outline-success" data-a="mail">Mail</button></td></tr>`;
+      <td class="num mono" data-l="Pratiche OK">${g.n}</td><td class="num mono" data-l="Fatturato OK"><strong>${eur(g.tot)}</strong></td>`
+      + BRANDS.map(b => { const x = g.brand[b.id]; return `<td class="num mono" data-l="${b.nome}">${x ? `${eur(x.tot)} <span class="mini-note">(${x.n})</span>` : nKo(g,b.id) ? `<span class="mini-note">${nKo(g,b.id)} KO</span>` : "—"}</td>`; }).join("")
+      + `<td><button class="btn btn-sm btn-outline-secondary" data-a="prev">Anteprima</button> <button class="btn btn-sm btn-wa" data-a="wa">WhatsApp</button> <button class="btn btn-sm btn-outline-primary" data-a="xls">Excel</button> <button class="btn btn-sm btn-outline-success" data-a="mail">Mail</button></td></tr>`;
   }).join("") || vuoto(7, pieno ? "Nessun negozio con pratiche OK o KO per questa selezione." : "Importa i file per vedere la dashboard.");
   $("senza").textContent = zero.length ? `Senza pratiche OK o KO, non ricevono né file né mail (${zero.length}): ${zero.map(g=>g.nome).join(", ")}` : "";
 
@@ -1057,6 +1160,8 @@ function disegna(){
   $("btnClearDealers").disabled = !scelta.size; $("btnExportXlsx").disabled = !righe.length; $("btnBulkDownload").disabled = $("btnBulkSendMail").disabled = !buoni.length;
   $("btnBulkDownload").textContent = scelta.size ? `Scarica i negozi selezionati (${buoni.length})` : $("amFilter").value ? `Scarica tutti i negozi dell'AM (${buoni.length})` : `Scarica tutti i negozi (${buoni.length})`;
   $("btnBulkSendMail").textContent = scelta.size ? `📧 Invia mail ai negozi selezionati` : "📧 Invia mail a tutti i negozi";
+  $("btnSalvaCloud").hidden = !utente || !caricati.length || caricati.some(f => !f.sorgente);
+  $("meseCloud").hidden = !utente || !mesiCloud.length;
   const uno = singolo(); $("emailTo").disabled = $("btnSaveEmail").disabled = $("btnClearEmail").disabled = !uno; $("btnEmailDealer").disabled = !uno || !daInviare(uno);
   $("emailTo").value = uno ? emailDi(uno) : "";
   if ($("viewEmails").classList.contains("active")) rubrica();
@@ -1180,7 +1285,10 @@ function salvaMail(g, v){
 /* ============ EVENTI ============ */
 const riga = e => e.target.closest("tr[data-n]"), trova = e => { const n = riga(e)?.dataset.n; return n && (negozi.find(g => g.nome===n) || soloSalvati().find(g => g.nome===n)); };
 function scarica(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),20000); }
-function scheda(rub){ $("viewMain").classList.toggle("active",!rub); $("viewEmails").classList.toggle("active",rub); $("tabMain").classList.toggle("active",!rub); $("tabEmails").classList.toggle("active",rub); disegna(); }
+function scheda(v){
+  for (const [id,t] of [["viewMain","tabMain"],["viewStorico","tabStorico"],["viewEmails","tabEmails"]]){ $(id).classList.toggle("active", id===v); $(t).classList.toggle("active", id===v); }
+  disegna(); if (v === "viewStorico") disegnaStorico();
+}
 
 $("stati").innerHTML = [["OK","ok",1],["KO","ko",1],["DA FIRMARE","nf",1],["IN LAVORAZIONE","il",0],["ALTRI STATI","alt",0]].map(([s,c,on]) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="st-${c}" value="${s}"${on?" checked":""}><label class="form-check-label" for="st-${c}">${s} <span class="status-tag ${c}">●</span></label></div>`).join("");
 $("stati").onchange = disegna;
@@ -1217,6 +1325,7 @@ $("btnBulkSendMail").onclick = () => apriInvio(selezioneNegozi());
 $("pivotBody").onclick = async e => {
   const a = e.target.dataset.a; if (!a) return; const g = trova(e);
   if (a === "xls") scarica(await creaExcel(g), nomeFile(g));
+  if (a === "prev") anteprimaMail(g);
   if (a === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(testoWa(g)), "_blank", "noopener");
   if (a === "mail") emailDi(g) ? apriInvio([g]) : alert(`Manca l'email di ${g.nome}. Inseriscila nella Rubrica Email Negozi.`);
 };
@@ -1230,7 +1339,8 @@ $("bulkCancel").onclick = $("bulkX").onclick = () => { if (inCorso){ ferma = tru
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !inCorso) document.querySelectorAll(".modal-backdrop-custom.active").forEach(m => m.classList.remove("active")); });
 window.addEventListener("beforeunload", e => { if (inCorso) e.preventDefault(); });
 
-$("tabMain").onclick = () => scheda(false); $("tabEmails").onclick = () => scheda(true);
+$("tabMain").onclick = () => scheda("viewMain"); $("tabEmails").onclick = () => scheda("viewEmails");
+$("tabStorico").onclick = () => { scheda("viewStorico"); if (utente) caricaElencoMesi().then(disegnaStorico).catch(()=>{}); };
 $("edSearch").oninput = $("edOnlyMissing").onchange = $("edAmFilter").onchange = rubrica;
 $("edBody").addEventListener("change", e => {
   const g = trova(e); if (!g) return;
@@ -1260,7 +1370,229 @@ $("edImportFile").onchange = async e => {
   }catch{ alert("File non valido."); }
   e.target.value = "";
 };
-ricalcola(); controllaServer(); setInterval(() => { if (!inCorso) controllaServer(); }, 10000);
+/* ============ ANTEPRIMA MAIL ============ */
+let prevG = null;
+function anteprimaMail(g){
+  prevG = g; const m = emailDi(g), inv = giaInviata(g);
+  $("prevTo").innerHTML = m ? esc(m) : '<span class="pill-missing">EMAIL MANCANTE</span>';
+  $("prevOgg").textContent = oggetto(g); $("prevTesto").textContent = testoMail(g); $("prevWa").textContent = testoWa(g);
+  $("prevXls").textContent = "📎 " + nomeFile(g);
+  $("prevStato").textContent = inv ? `Già inviata il ${new Date(inv.quando).toLocaleDateString("it-IT")}` : "Non ancora inviata";
+  $("prevModal").classList.add("active");
+}
+$("prevXls").onclick = async () => scarica(await creaExcel(prevG), nomeFile(prevG));
+$("prevWaBtn").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(testoWa(prevG)), "_blank", "noopener");
+$("prevX").onclick = $("prevChiudi").onclick = () => $("prevModal").classList.remove("active");
+
+/* ============ ARCHIVIO ONLINE ============ */
+let sb = null, utente = null, mesiCloud = [];
+let sync = leggi(LS.sync);                       // chiave -> data dell'ultima versione nota
+const KV = { [LS.mail]:"email", [LS.unioni]:"unioni", [LS.inviati]:"inviati" };
+const valoreKv = k => ({ email:emails, unioni, inviati })[k];
+const nomeMese = k => { const [a,m] = k.split("-"); return `${cap(MESI[+m-1])} ${a}`; };
+const ms = t => t ? +new Date(t) : 0;
+
+function statoCloud(msg){ $("btnAccount").textContent = "☁ " + (msg || (utente ? "Online" : "Accedi")); }
+function cambiato(lsKey){
+  const k = KV[lsKey]; if (!k) return;
+  sync[k] = new Date().toISOString(); scrivi(LS.sync, sync, true); spingi(k);
+}
+async function spingi(k){
+  if (!utente) return;
+  const { error } = await sb.from("rend_kv").upsert({ chiave:k, valore:valoreKv(k), aggiornato:sync[k], da:utente.email });
+  if (error) statoCloud("Non sincronizzato");
+}
+/* Rubrica, unioni e invii: vince la versione più recente. La prima volta su un
+   dispositivo si uniscono, così non si perde nulla; gli invii si sommano sempre. */
+async function sincronizza(){
+  const { data, error } = await sb.from("rend_kv").select("chiave,valore,aggiornato");
+  if (error) throw error;
+  const cloud = Object.fromEntries(data.map(r => [r.chiave, r]));
+  for (const k of ["email","unioni","inviati"]){
+    const c = cloud[k], loc = valoreKv(k), lsKey = Object.keys(KV).find(x => KV[x] === k);
+    let nuovo = loc, manda = false;
+    if (k === "inviati"){
+      nuovo = JSON.parse(JSON.stringify(c?.valore || {}));
+      for (const [m, neg] of Object.entries(loc)) for (const [n, x] of Object.entries(neg)){ const t = nuovo[m] = nuovo[m] || {}; if (!t[n] || t[n].quando < x.quando) t[n] = x; }
+      manda = JSON.stringify(nuovo) !== JSON.stringify(c?.valore || {});
+    }
+    else if (!c) manda = Object.keys(loc).length > 0;
+    else if (!sync[k]){ nuovo = { ...loc, ...c.valore }; manda = JSON.stringify(nuovo) !== JSON.stringify(c.valore); }
+    else if (ms(c.aggiornato) > ms(sync[k])) nuovo = c.valore;
+    else if (ms(sync[k]) > ms(c.aggiornato)) manda = true;
+    if (k === "email") emails = nuovo; else if (k === "unioni") unioni = nuovo; else inviati = nuovo;
+    scrivi(lsKey, nuovo, true);
+    sync[k] = manda ? new Date().toISOString() : (c?.aggiornato || sync[k]);
+    scrivi(LS.sync, sync, true);
+    if (manda) await spingi(k);
+  }
+}
+async function caricaElencoMesi(){
+  const { data, error } = await sb.from("rend_mesi").select("mese,salvato_at,riepilogo,file").order("mese", { ascending:false });
+  if (error) throw error;
+  mesiCloud = data; const v = $("meseCloud").value;
+  $("meseCloud").innerHTML = '<option value="">Mesi salvati online…</option>' + data.map(m => `<option value="${m.mese}">${nomeMese(m.mese)}</option>`).join("");
+  $("meseCloud").value = data.some(m => m.mese === v) ? v : "";
+}
+/* Rimette in pagina un mese salvato: da qui dashboard, Excel e anteprime funzionano come con i file. */
+async function apriMese(chiave){
+  const m = mesiCloud.find(x => x.mese === chiave); if (!m) return;
+  statoCloud("Carico " + nomeMese(chiave) + "…");
+  const righe = [];
+  try{
+    for (let da = 0; ; da += 1000){
+      const { data, error } = await sb.from("rend_pratiche").select("brand,negozio,am,ok,stato,servizio,compenso,dati").eq("mese", chiave).order("ordine").range(da, da+999);
+      if (error) throw error;
+      righe.push(...data); if (data.length < 1000) break;
+    }
+  }catch(e){ statoCloud(); return alert("Non riesco a scaricare il mese: " + e.message); }
+  if (m.riepilogo?.righe && m.riepilogo.righe !== righe.length) alert("Il salvataggio di questo mese è incompleto: dal PC ricarica i tre file e salvalo di nuovo.");
+  const [anno, mm] = chiave.split("-"), mese = MESI[+mm-1];
+  file = {};
+  for (const b of BRANDS){
+    const meta = (m.file || []).find(f => f.brand === b.id);
+    const pratiche = righe.filter(p => p.brand === b.id).map(p => {
+      const d = { ...p.dati }; for (const [t,tipo] of COLONNE) if (!(t in d)) d[t] = tipo === "n" ? null : "";
+      return { brand:p.brand, negozio:p.negozio, am:p.am || "", ok:p.ok, stato:p.stato || "", servizio:p.servizio || "", compenso:Number(p.compenso) || 0, dati:d };
+    });
+    if (!pratiche.length && !meta) continue;
+    const buone = pratiche.filter(p => p.ok);
+    file[b.id] = { brand:b.id, nome:meta?.nome || "salvato online", path:meta?.path || "", salvato:m.salvato_at, pratiche, avvisi:[], mails:{}, mese, anno, n:buone.length, tot:buone.reduce((a,p) => a+p.compenso, 0) };
+  }
+  $("mese").value = mese; $("anno").value = anno; $("meseCloud").value = chiave;
+  scelta.clear(); statoCloud(); ricalcola();
+}
+function riassunto(righe){
+  return { righe, negozi:negozi.map(g => ({ nome:g.nome, am:g.am, n:g.n, tot:g.tot, ko:nKo(g),
+    brand:Object.fromEntries(BRANDS.filter(b => g.brand[b.id] || g.ko[b.id]).map(b => [b.id, { n:g.brand[b.id]?.n || 0, tot:g.brand[b.id]?.tot || 0, ko:nKo(g, b.id) }])) })) };
+}
+async function salvaMese(){
+  if (!utente) return apriLogin();
+  const caricati = Object.values(file), f0 = caricati[0];
+  if (caricati.length < 3 || new Set(caricati.map(f => f.mese+f.anno)).size > 1 || !f0.mese || !/^20\d\d$/.test(f0.anno))
+    return alert("Per salvare servono i tre file (Plenitude, Sorgenia e Alperia) dello stesso mese.");
+  const chiave = `${f0.anno}-${String(MESI.indexOf(f0.mese)+1).padStart(2,"0")}`;
+  if (mesiCloud.some(m => m.mese === chiave) && !confirm(`${nomeMese(chiave)} è già salvato online.\nVuoi sostituirlo con questi file?`)) return;
+  const b = $("btnSalvaCloud"); b.disabled = true; b.textContent = "Salvataggio…";
+  try{
+    const elenco = [];
+    for (const f of caricati){
+      const path = `${chiave}/${f.brand}${(f.nome.match(/\.xlsx?$/i) || [".xlsx"])[0].toLowerCase()}`;
+      const { error } = await sb.storage.from("rend-file").upload(path, f.sorgente, { upsert:true, contentType:f.sorgente.type || TIPO_XLSX });
+      if (error) throw error;
+      elenco.push({ brand:f.brand, nome:f.nome, path });
+    }
+    const pratiche = tuttePratiche().map(p => ({ brand:p.brand, negozio:p.negozio, am:p.am, ok:p.ok, stato:p.stato, servizio:p.servizio, compenso:p.compenso,
+      dati:Object.fromEntries(Object.entries(p.dati).filter(([,v]) => v !== "" && v != null)) }));
+    /* a pezzi, per non superare il limite di una singola richiesta: il primo sostituisce il mese */
+    const PEZZO = 400;
+    let { error } = await sb.rpc("rend_salva_mese", { p_mese:chiave, p_riepilogo:riassunto(pratiche.length), p_file:elenco, p_pratiche:pratiche.slice(0, PEZZO) });
+    if (error) throw error;
+    for (let i = PEZZO; i < pratiche.length; i += PEZZO){
+      ({ error } = await sb.from("rend_pratiche").insert(pratiche.slice(i, i+PEZZO).map((p,j) => ({ mese:chiave, ordine:i+j+1, ...p }))));
+      if (error) throw error;
+    }
+    await caricaElencoMesi();
+    alert(`${nomeMese(chiave)} salvato online: ${pratiche.length} pratiche e i tre file originali.`);
+  }catch(e){ alert("Salvataggio non riuscito: " + (e.message || e)); }
+  finally{ b.disabled = false; b.textContent = "☁ Salva il mese online"; disegna(); }
+}
+
+/* ============ STORICO ============ */
+const variazione = (a, b) => {
+  if (b === undefined) return "—";
+  if (!b) return a ? '<span class="su">nuovo</span>' : "—";
+  const d = a - b, p = Math.round(d / b * 100), s = d >= 0 ? "+" : "−";
+  return `<span class="${d >= 0 ? "su" : "giu"}">${s}${eur(Math.abs(d))} (${s}${Math.abs(p)}%)</span>`;
+};
+let stAperto = null;
+function disegnaStorico(){
+  const tabelle = [$("stMesi"), $("stNegozi"), $("stHead")];
+  if (!utente || !mesiCloud.length){
+    tabelle.forEach(t => t.innerHTML = ""); $("stDati").hidden = true;
+    $("stVuoto").innerHTML = !utente ? 'Accedi per vedere lo storico. <button class="btn btn-sm btn-tiffany ms-2" type="button" data-login>Accedi</button>'
+      : '<span class="mini-note">Nessun mese salvato. Dal PC carica i tre file e premi «☁ Salva il mese online».</span>';
+    return;
+  }
+  $("stVuoto").innerHTML = ""; $("stDati").hidden = false;
+  const asc = [...mesiCloud].sort((a,b) => a.mese.localeCompare(b.mese));
+  const ams = [...new Set(asc.flatMap(m => m.riepilogo.negozi.map(g => g.am)).filter(Boolean))].sort();
+  if ($("stAm").options.length !== ams.length + 1){ const v = $("stAm").value || MIO_AM; $("stAm").innerHTML = '<option value="">Tutti gli AM</option>' + ams.map(a => `<option>${esc(a)}</option>`).join(""); $("stAm").value = ams.includes(v) ? v : ""; }
+  const am = $("stAm").value, q = norm($("stCerca").value), filtra = l => l.filter(g => !am || g.am === am);
+  const somma = (l, f) => l.reduce((a,g) => a + f(g), 0);
+  const tot = asc.map(m => { const l = filtra(m.riepilogo.negozi); return { mese:m.mese, negozi:l.filter(g => g.tot > 0).length, n:somma(l, g => g.n), ko:somma(l, g => g.ko), tot:somma(l, g => g.tot) }; });
+  $("stMesi").innerHTML = tot.map((t,i) => `<tr><td><strong>${nomeMese(t.mese)}</strong></td><td class="num" data-l="Negozi pagati">${t.negozi}</td><td class="num" data-l="Pratiche OK">${t.n}</td>
+    <td class="num" data-l="KO">${t.ko}</td><td class="num" data-l="Compensi"><strong>${eur(t.tot)}</strong></td><td class="num" data-l="Rispetto al mese prima">${variazione(t.tot, tot[i-1]?.tot)}</td></tr>`).reverse().join("");
+  const mesi = asc.slice(-6).reverse(), ultimo = asc[asc.length-1], prima = asc[asc.length-2];
+  const trova = (m, n) => m && filtra(m.riepilogo.negozi).find(g => g.nome === n);
+  const nomi = [...new Set(asc.flatMap(m => filtra(m.riepilogo.negozi).map(g => g.nome)))].filter(n => !q || norm(n).includes(q));
+  nomi.sort((a,b) => (trova(ultimo,b)?.tot || 0) - (trova(ultimo,a)?.tot || 0) || a.localeCompare(b,"it"));
+  $("stHead").innerHTML = "<th>Negozio</th>" + (am ? "" : "<th>AM</th>") + mesi.map(m => `<th class="num">${nomeMese(m.mese)}</th>`).join("") + '<th class="num">Andamento</th>';
+  const cella = g => g ? `<strong>${eur(g.tot)}</strong><div class="mini-note">${g.n} OK${g.ko ? ` · ${g.ko} KO` : ""}</div>` : "—";
+  $("stNegozi").innerHTML = nomi.map(n => {
+    const ora = trova(ultimo, n), prec = prima ? (trova(prima, n)?.tot || 0) : undefined, info = asc.map(m => trova(m, n)).find(Boolean);
+    let h = `<tr data-n="${esc(n)}"><td class="vai"><strong>${esc(n)}</strong></td>` + (am ? "" : `<td data-l="AM">${esc(info?.am || "")}</td>`)
+      + mesi.map(m => `<td class="num" data-l="${nomeMese(m.mese)}">${cella(trova(m, n))}</td>`).join("") + `<td class="num" data-l="Andamento">${variazione(ora?.tot || 0, prec)}</td></tr>`;
+    if (stAperto === n) h += `<tr class="det"><td colspan="${mesi.length + (am ? 2 : 3)}">` + asc.slice().reverse().map(m => { const g = trova(m, n); return `<div><strong>${nomeMese(m.mese)}:</strong> ` + (g ? BRANDS.filter(b => g.brand[b.id]).map(b => { const x = g.brand[b.id]; return `${b.nome} ${x.n} OK${x.ko ? ` · ${x.ko} KO` : ""} · ${eur(x.tot)}`; }).join(" — ") || "nessuna pratica" : "nessuna pratica") + "</div>"; }).join("") + "</td></tr>";
+    return h;
+  }).join("") || `<tr><td class="text-center text-muted py-4">Nessun negozio trovato.</td></tr>`;
+}
+$("stAm").onchange = $("stCerca").oninput = disegnaStorico;
+$("stNegozi").onclick = e => { const n = e.target.closest("tr[data-n]")?.dataset.n; if (!n) return; stAperto = stAperto === n ? null : n; disegnaStorico(); };
+$("stVuoto").onclick = e => { if (e.target.dataset.login !== undefined) apriLogin(); };
+
+/* ============ ACCESSO ============ */
+function apriLogin(){
+  if (!sb) return alert("Connessione assente: riprova quando sei online.");
+  $("loginErr").textContent = ""; $("loginModal").classList.add("active"); setTimeout(() => $("loginEmail").focus(), 50);
+}
+$("loginX").onclick = $("loginAnnulla").onclick = () => $("loginModal").classList.remove("active");
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); const b = $("loginOk"); b.disabled = true; $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email:$("loginEmail").value.trim(), password:$("loginPwd").value });
+  b.disabled = false;
+  if (error) return $("loginErr").textContent = /invalid/i.test(error.message) ? "Email o password non corrette." : error.message;
+  $("loginPwd").value = ""; $("loginModal").classList.remove("active");
+};
+$("btnAccount").onclick = async () => {
+  if (!utente) return apriLogin();
+  if (confirm(`Sei collegato come ${utente.email}.\nVuoi uscire?`)) await sb.auth.signOut();
+};
+$("btnSalvaCloud").onclick = salvaMese;
+$("meseCloud").onchange = () => { if ($("meseCloud").value) apriMese($("meseCloud").value); };
+$("fileCards").onclick = async e => {
+  const path = e.target.dataset.orig; if (!path) return;
+  const { data, error } = await sb.storage.from("rend-file").download(path);
+  if (error) return alert("Non riesco a scaricare il file: " + error.message);
+  scarica(data, e.target.dataset.nome);
+};
+async function entrato(){
+  statoCloud("Collegamento…");
+  try{
+    await sincronizza(); await caricaElencoMesi(); ricalcola();
+    if (!Object.keys(file).length && mesiCloud.length) await apriMese(mesiCloud[0].mese);
+    statoCloud();
+  }catch(e){ statoCloud("Errore online"); console.error(e); }
+  disegna(); if ($("viewStorico").classList.contains("active")) disegnaStorico();
+}
+function uscito(){
+  mesiCloud = [];
+  if (Object.values(file).some(f => !f.sorgente)){ file = {}; ricalcola(); }
+  statoCloud(); disegna(); disegnaStorico();
+}
+async function avviaCloud(){
+  try{
+    const { createClient } = await import(SUPABASE_JS);
+    sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true } });
+  }catch{ return statoCloud("Offline"); }
+  sb.auth.onAuthStateChange((ev, sessione) => {
+    const u = sessione?.user || null;
+    if ((u && u.id) !== (utente && utente.id)){ utente = u; setTimeout(() => u ? entrato() : uscito(), 0); }
+  });
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+ricalcola(); avviaCloud(); controllaServer(); setInterval(() => { if (!inCorso) controllaServer(); }, 10000);
 </script>
 </body>
 </html>
